@@ -8,5 +8,12 @@
 <body>
   <h1>Hello, World!</h1>
   <p>Welcome to my new website hosted on GitHub Pages.</p>
+  <script>
+    const now = new Date();
+    const dateTime = now.toLocaleString('en-US', {  dateStyle: 'full',  timeStyle: 'long' });
+    const place = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    console.log(`Date & Time: ${dateTime}`);
+    console.log(`Place (Time Zone): ${place}`);
+  </script>
 </body>
 </html>
