@@ -2,18 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My GitHub Pages Site</title>
+  <title>Date, Time, and Place</title>
 </head>
 <body>
-  <h1>Hello, World!</h1>
-  <p>Welcome to my new website hosted on GitHub Pages.</p>
+
+  <!-- Target div where the output will appear -->
+  <div id="info-display"></div>
+
   <script>
     const now = new Date();
-    const dateTime = now.toLocaleString('en-US', {  dateStyle: 'full',  timeStyle: 'long' });
+
+    // Format the date and time
+    const dateTime = now.toLocaleString('en-US', {
+      dateStyle: 'full',
+      timeStyle: 'long'
+    });
+
+    // Get the user's time zone / region
     const place = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    console.log(`Date & Time: ${dateTime}`);
-    console.log(`Place (Time Zone): ${place}`);
+
+    // Select the div and write the text into it
+    const displayDiv = document.getElementById('info-display');
+    displayDiv.textContent = `Date & Time: ${dateTime} | Place: ${place}`;
   </script>
+
 </body>
 </html>
