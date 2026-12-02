@@ -4,20 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Event Calendar View</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <style>
     :root {
       --cal-bg: #ffffff;
       --cal-surface: #f8fafc;
       --cal-border: #e2e8f0;
-      --cal-text: #0f172a;
-      --cal-muted: #64748b;
+      --cal-text2: #0f172a;
+	  --cal-text: #000000;
+      --cal-muted: #032142;
       --cal-accent: #2563eb;
       --cal-accent-soft: #eff6ff;
       --cal-enroll-bg: #f0fdf4;
       --cal-enroll-border: #16a34a;
       --cal-enroll-text: #15803d;
       --cal-radius: 10px;
-      --cal-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --cal-font: "Red Hat Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     html,
@@ -58,6 +65,40 @@
       min-width: 0;
     }
 
+    /* Top Timezone Bar */
+    .cal-tz-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      background: var(--cal-surface);
+      border: 1px solid var(--cal-border);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .cal-tz-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 auto;
+    }
+
+    .cal-tz-label {
+      font-weight: 600;
+      color: var(--cal-text);
+      white-space: nowrap;
+    }
+
+    .cal-tz-status {
+      color: var(--cal-muted);
+      overflow-wrap: anywhere;
+    }
+
     .cal-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -86,6 +127,11 @@
       font-weight: 500;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cal-btn.is-compact {
+      padding: 5px 10px;
+      font-size: 12px;
     }
 
     .cal-btn:hover:not(:disabled) {
@@ -251,7 +297,7 @@
       text-align: left;
       border: 1px solid #bfdbfe;
       background: var(--cal-accent-soft);
-      color: var(--cal-text);
+      color: var(--cal-text) !important;
       border-radius: 6px;
       padding: 5px 7px;
       font-size: 12px;
@@ -269,7 +315,7 @@
 
     .cal-event-time {
       font-size: 11px;
-      color: var(--cal-muted);
+      color: var(--cal-text);
       font-weight: 500;
       overflow-wrap: anywhere;
     }
@@ -341,8 +387,9 @@
     }
 
     .cal-detail-meta {
-      font-size: 12px;
-      color: var(--cal-muted);
+      font-size: 14px;
+      color: #ee0000;
+      font-weight: 500;
       line-height: 1.5;
       overflow-wrap: anywhere;
     }
@@ -453,6 +500,15 @@
         border-radius: 8px;
       }
 
+      .cal-tz-bar {
+        padding: 8px 10px;
+        margin-bottom: 10px;
+      }
+
+      .cal-tz-controls .cal-select {
+        flex: 1 1 160px;
+      }
+
       .cal-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -509,10 +565,11 @@
         padding: 3px 4px;
         font-size: 10px;
         border-radius: 4px;
+		color: #000;
       }
 
       .cal-event-time {
-        font-size: 9px;
+        font-size: 10px;
       }
 
       .cal-week-grid {
@@ -541,6 +598,86 @@
   <script>
     const VALID_VIEWS = ["day", "week", "month", "schedule"];
     const JOIN_WINDOW_SEC = 15 * 60;
+
+    const SPECIAL_TZ_ALIASES = {
+      "Asia/Kolkata": "India (IST)"
+    };
+
+    const FALLBACK_TIMEZONES = [
+      "UTC",
+      "America/New_York",
+      "America/Chicago",
+      "America/Denver",
+      "America/Los_Angeles",
+      "America/Phoenix",
+      "America/Toronto",
+      "America/Sao_Paulo",
+      "Europe/London",
+      "Europe/Paris",
+      "Europe/Berlin",
+      "Asia/Dubai",
+      "Asia/Kolkata",
+      "Asia/Singapore",
+      "Asia/Tokyo",
+      "Australia/Sydney",
+      "Pacific/Auckland"
+    ];
+
+    function detectBrowserLocale() {
+      const resolved = Intl.DateTimeFormat().resolvedOptions().locale;
+      if (resolved) return resolved;
+      if (Array.isArray(navigator.languages) && navigator.languages.length > 0) {
+        return navigator.languages[0];
+      }
+      return navigator.language || "en-US";
+    }
+
+    function detectBrowserTimeZone() {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return tz && isValidTimeZone(tz) ? tz : "UTC";
+    }
+
+    function isValidTimeZone(timeZone) {
+      if (!timeZone || typeof timeZone !== "string") return false;
+      try {
+        new Intl.DateTimeFormat(undefined, { timeZone }).format(0);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function getSupportedTimeZones(extraZones = []) {
+      let zones = [];
+      if (typeof Intl.supportedValuesOf === "function") {
+        try {
+          zones = Intl.supportedValuesOf("timeZone");
+        } catch {
+          zones = [];
+        }
+      }
+      if (!Array.isArray(zones) || zones.length === 0) {
+        zones = [...FALLBACK_TIMEZONES];
+      }
+      const combined = Array.from(
+        new Set(["Asia/Kolkata", ...zones, ...extraZones].filter(isValidTimeZone))
+      );
+      return combined.sort((a, b) => a.localeCompare(b));
+    }
+
+    function formatTimeZoneOptionLabel(tz, refEpochSec = nowEpochSec()) {
+      const regionNote = "";
+      try {
+        const parts = new Intl.DateTimeFormat(undefined, {
+          timeZone: tz,
+          timeZoneName: "shortOffset"
+        }).formatToParts(epochSecToDate(refEpochSec));
+        const offsetPart = parts.find((p) => p.type === "timeZoneName")?.value;
+        return offsetPart ? `${regionNote}${tz} (${offsetPart})` : `${regionNote}${tz}`;
+      } catch {
+        return `${regionNote}${tz}`;
+      }
+    }
 
     function nowEpochSec() {
       return Math.floor(Date.now() / 1000);
@@ -669,7 +806,7 @@
         title: raw.title || "Untitled Event",
         startdatetime: toEpochSec(raw.startdatetime),
         enddatetime: toEpochSec(raw.enddatetime),
-        timezone: raw.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: raw.timezone || detectBrowserTimeZone(),
         meetingUrl: raw.meetingUrl || raw["meeting url"] || "",
         enrollmentUrl: raw.enrollmentUrl || raw["enrollment url"] || "",
         description: raw.description || "",
@@ -712,12 +849,20 @@
         throw new Error("Calendar target container not found.");
       }
 
+      const browserLocale = detectBrowserLocale();
+      const browserTimeZone = detectBrowserTimeZone();
+      const initialTz =
+        options.timeZone && isValidTimeZone(options.timeZone)
+          ? options.timeZone
+          : browserTimeZone;
+
       const state = {
         view: VALID_VIEWS.includes(options.view) ? options.view : "month",
         currentDate: toDate(options.date || new Date()),
         events: Array.isArray(options.events) ? options.events.map(normalizeEvent) : [],
         selectedEventId: null,
-        scheduleAudience: "all"
+        scheduleAudience: "all",
+        displayTimeZone: initialTz
       };
 
       let activeKeydownHandler = null;
@@ -730,13 +875,71 @@
         render();
       }
 
-      function createButton(label, { active = false, onClick } = {}) {
+      function createButton(label, { active = false, compact = false, disabled = false, onClick } = {}) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `cal-btn${active ? " is-active" : ""}`;
+        btn.className = `cal-btn${active ? " is-active" : ""}${compact ? " is-compact" : ""}`;
+        btn.disabled = disabled;
         btn.textContent = label;
         if (onClick) btn.addEventListener("click", onClick);
         return btn;
+      }
+
+      function renderTimeZoneBar() {
+        const bar = document.createElement("div");
+        bar.className = "cal-tz-bar";
+
+        const controls = document.createElement("div");
+        controls.className = "cal-tz-controls";
+
+        const label = document.createElement("label");
+        label.className = "cal-tz-label";
+        label.htmlFor = "cal-tz-select";
+        label.textContent = "Viewing Timezone:";
+
+        const eventZones = state.events.map((e) => e.timezone).filter(Boolean);
+        const availableZones = getSupportedTimeZones([
+          browserTimeZone,
+          state.displayTimeZone,
+          ...eventZones
+        ]);
+
+        const select = document.createElement("select");
+        select.id = "cal-tz-select";
+        select.className = "cal-select";
+        select.setAttribute("aria-label", "Select display timezone for events");
+
+        availableZones.forEach((tz) => {
+          const opt = document.createElement("option");
+          opt.value = tz;
+          opt.textContent =
+            tz === browserTimeZone
+              ? `${formatTimeZoneOptionLabel(tz)} • Browser Default`
+              : formatTimeZoneOptionLabel(tz);
+          select.appendChild(opt);
+        });
+
+        select.value = state.displayTimeZone;
+        select.addEventListener("change", (e) => {
+          api.setTimeZone(e.target.value);
+        });
+
+        const isUsingBrowserTz = state.displayTimeZone === browserTimeZone;
+        const resetBtn = createButton("Use Browser Locale TZ", {
+          compact: true,
+          disabled: isUsingBrowserTz,
+          onClick: () => api.setTimeZone(browserTimeZone)
+        });
+        resetBtn.title = `Reset to detected browser timezone (${browserTimeZone})`;
+
+        controls.append(label, select, resetBtn);
+
+        const status = document.createElement("div");
+        status.className = "cal-tz-status";
+        status.textContent = `Browser locale: ${browserLocale} • Detected TZ: ${browserTimeZone}`;
+
+        bar.append(controls, status);
+        return bar;
       }
 
       function createEventElement(ev, compact = false) {
@@ -751,13 +954,14 @@
           render();
         });
 
+        const viewTz = state.displayTimeZone;
         const timeEl = document.createElement("span");
         timeEl.className = "cal-event-time";
         timeEl.textContent = compact
           ? ev.startdatetime !== null
-            ? formatClockTime(ev.startdatetime, ev.timezone)
+            ? formatClockTime(ev.startdatetime, viewTz)
             : ""
-          : formatTimeRange(ev.startdatetime, ev.enddatetime, ev.timezone);
+          : formatTimeRange(ev.startdatetime, ev.enddatetime, viewTz);
 
         const titleEl = document.createElement("span");
         titleEl.className = "cal-event-title";
@@ -940,6 +1144,8 @@
           return list;
         }
 
+        const viewTz = state.displayTimeZone;
+
         filtered.forEach((ev) => {
           const row = document.createElement("div");
           row.className = `cal-schedule-item${state.selectedEventId === ev.id ? " is-selected" : ""}`;
@@ -958,12 +1164,16 @@
 
           const dateLabel =
             ev.startdatetime !== null
-              ? renderLocaleDateTime(ev.startdatetime, {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric"
-                })
+              ? renderLocaleDateTime(
+                  ev.startdatetime,
+                  {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric"
+                  },
+                  viewTz
+                )
               : "";
 
           const meta = document.createElement("div");
@@ -971,7 +1181,7 @@
           meta.textContent = `${dateLabel} • ${formatTimeRange(
             ev.startdatetime,
             ev.enddatetime,
-            ev.timezone
+            viewTz
           )}`;
 
           const title = document.createElement("div");
@@ -1013,26 +1223,25 @@
         const header = document.createElement("div");
         header.className = "cal-detail-header";
 
-        const title = document.createElement("h3");
-        title.className = "cal-detail-title";
-        title.textContent = ev.title;
+        const titleWrap = document.createElement("div");
+        titleWrap.style.display = "flex";
+        titleWrap.style.flexDirection = "column";
+        titleWrap.style.gap = "4px";
 
-        const closeBtn = createButton("✕", {
-          onClick: closeModal
-        });
-        closeBtn.setAttribute("aria-label", "Close event details");
-
-        header.append(title, closeBtn);
-        modal.appendChild(header);
+        const viewTz = state.displayTimeZone;
 
         const dateStr =
           ev.startdatetime !== null
-            ? renderLocaleDateTime(ev.startdatetime, {
-                weekday: "long",
-                month: "short",
-                day: "numeric",
-                year: "numeric"
-              })
+            ? renderLocaleDateTime(
+                ev.startdatetime,
+                {
+                  weekday: "long",
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric"
+                },
+                viewTz
+              )
             : "";
 
         const meta = document.createElement("div");
@@ -1040,9 +1249,22 @@
         meta.textContent = `${dateStr} • ${formatTimeRange(
           ev.startdatetime,
           ev.enddatetime,
-          ev.timezone
+          viewTz
         )} • ID: ${ev.id}`;
-        modal.appendChild(meta);
+
+        const title = document.createElement("h3");
+        title.className = "cal-detail-title";
+        title.textContent = ev.title;
+
+        titleWrap.append(meta, title);
+
+        const closeBtn = createButton("✕", {
+          onClick: closeModal
+        });
+        closeBtn.setAttribute("aria-label", "Close event details");
+
+        header.append(titleWrap, closeBtn);
+        modal.appendChild(header);
 
         if (ev.description) {
           const descSec = document.createElement("div");
@@ -1120,7 +1342,7 @@
             hint.className = "cal-join-hint";
             hint.textContent = `Join Meeting unlocks at ${formatClockTime(
               unlockAtSec,
-              ev.timezone
+              viewTz
             )} (15 mins before start)`;
             joinWrap.appendChild(hint);
           } else if (canJoin && ev.meetingUrl) {
@@ -1179,6 +1401,8 @@
         const root = document.createElement("div");
         root.className = "cal-root";
 
+        root.appendChild(renderTimeZoneBar());
+
         const toolbar = document.createElement("div");
         toolbar.className = "cal-toolbar";
 
@@ -1188,28 +1412,28 @@
         const isSchedule = state.view === "schedule";
 
         const prevBtn = createButton("‹ Prev", {
+          disabled: isSchedule,
           onClick: () => {
             state.currentDate = stepDate(state.view, state.currentDate, -1);
             render();
           }
         });
-        prevBtn.disabled = isSchedule;
 
         const todayBtn = createButton("Today", {
+          disabled: isSchedule,
           onClick: () => {
             state.currentDate = new Date();
             render();
           }
         });
-        todayBtn.disabled = isSchedule;
 
         const nextBtn = createButton("Next ›", {
+          disabled: isSchedule,
           onClick: () => {
             state.currentDate = stepDate(state.view, state.currentDate, 1);
             render();
           }
         });
-        nextBtn.disabled = isSchedule;
 
         const heading = document.createElement("h2");
         heading.className = "cal-title";
@@ -1284,6 +1508,16 @@
           state.currentDate = toDate(nextDate);
           render();
         },
+        setTimeZone(nextTz) {
+          if (!isValidTimeZone(nextTz)) {
+            throw new Error(`Invalid timezone "${nextTz}".`);
+          }
+          state.displayTimeZone = nextTz;
+          if (typeof options.onTimeZoneChange === "function") {
+            options.onTimeZoneChange(nextTz, browserTimeZone);
+          }
+          render();
+        },
         setEvents(nextEvents) {
           state.events = Array.isArray(nextEvents) ? nextEvents.map(normalizeEvent) : [];
           if (
@@ -1304,7 +1538,10 @@
             currentDate: new Date(state.currentDate.getTime()),
             events: [...state.events],
             selectedEventId: state.selectedEventId,
-            scheduleAudience: state.scheduleAudience
+            scheduleAudience: state.scheduleAudience,
+            displayTimeZone: state.displayTimeZone,
+            browserTimeZone,
+            browserLocale
           };
         }
       };
@@ -1443,7 +1680,9 @@
       date: "2026-12-02",
       events: sampleEvents,
       onViewChange: (view) => console.log("Active view:", view),
-      onEventSelect: (ev) => console.log("Selected event:", ev)
+      onEventSelect: (ev) => console.log("Selected event:", ev),
+      onTimeZoneChange: (tz, browserTz) =>
+        console.log("Display timezone:", tz, "| Browser timezone:", browserTz)
     });
   </script>
 </body>
