@@ -1,114 +1,1300 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Partner Enablement Catalog</title>
-  <!-- Google Fonts: Red Hat Display & Red Hat Text -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
-  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Calendar View</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root {
+      --cal-bg: #ffffff;
+      --cal-surface: #f8fafc;
+      --cal-border: #e2e8f0;
+      --cal-text: #0f172a;
+      --cal-muted: #64748b;
+      --cal-accent: #2563eb;
+      --cal-accent-soft: #eff6ff;
+      --cal-enroll-bg: #f0fdf4;
+      --cal-enroll-border: #16a34a;
+      --cal-enroll-text: #15803d;
+      --cal-radius: 10px;
+      --cal-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    body {
-      min-height: 100vh;
-      font-family: 'Red Hat Text', sans-serif;
-      color: #151515;
-      background: linear-gradient(180deg, #e0e0e0 0%, #9e9e9e 100%);
+    .cal-root {
+      position: relative;
+      width: 1000px;
+      max-width: 100%;
+      margin: 0 auto;
+      font-family: var(--cal-font);
+      color: var(--cal-text);
+      background: var(--cal-bg);
+      border: 1px solid var(--cal-border);
+      border-radius: var(--cal-radius);
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .cal-root * {
+      box-sizing: border-box;
+    }
+
+    .cal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .cal-nav-group,
+    .cal-view-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cal-btn {
+      appearance: none;
+      border: 1px solid var(--cal-border);
+      background: var(--cal-bg);
+      color: var(--cal-text);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cal-btn:hover:not(:disabled) {
+      background: var(--cal-surface);
+    }
+
+    .cal-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .cal-btn.is-active {
+      background: var(--cal-accent);
+      border-color: var(--cal-accent);
+      color: #ffffff;
+    }
+
+    .cal-title {
+      margin: 0 6px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .cal-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    /* Monthly Grid */
+    .cal-month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-top: 1px solid var(--cal-border);
+      border-left: 1px solid var(--cal-border);
+    }
+
+    .cal-dow-header {
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cal-muted);
+      background: var(--cal-surface);
+      border-right: 1px solid var(--cal-border);
+      border-bottom: 1px solid var(--cal-border);
+      text-align: center;
+    }
+
+    .cal-day-cell {
+      min-height: 112px;
+      padding: 6px;
+      background: var(--cal-bg);
+      border-right: 1px solid var(--cal-border);
+      border-bottom: 1px solid var(--cal-border);
       display: flex;
       flex-direction: column;
-      align-items: center;
+      gap: 4px;
     }
 
-    /* Top Black Banner */
-    .top-banner {
-      width: 100%;
-      height: 72px;
-      background-color: #1c1c1c;
-      color: #ffffff;
-      display: flex;
+    .cal-day-cell.is-outside {
+      background: var(--cal-surface);
+      color: var(--cal-muted);
+    }
+
+    .cal-day-number {
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+    }
+
+    .cal-day-cell.is-today .cal-day-number {
+      background: var(--cal-accent);
+      color: #ffffff;
+    }
+
+    /* Weekly & Daily Views */
+    .cal-week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .cal-week-col {
+      border: 1px solid var(--cal-border);
+      border-radius: 8px;
+      padding: 8px;
+      background: var(--cal-surface);
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cal-week-col-header {
+      font-size: 12px;
+      font-weight: 600;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--cal-border);
+      display: flex;
+      justify-content: space-between;
       align-items: center;
     }
 
-    .banner-inner {
+    .cal-day-view-list,
+    .cal-schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cal-schedule-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--cal-surface);
+      border: 1px solid var(--cal-border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .cal-schedule-filter-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      color: var(--cal-text);
+    }
+
+    .cal-select {
+      border: 1px solid var(--cal-border);
+      background: var(--cal-bg);
+      color: var(--cal-text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: var(--cal-font);
+      cursor: pointer;
+    }
+
+    .cal-schedule-count {
+      font-size: 12px;
+      color: var(--cal-muted);
+    }
+
+    /* Event Pill / Card */
+    .cal-event-pill {
       width: 100%;
-      max-width: 1000px;
-      padding: 0 40px;
       text-align: left;
-      font-family: 'Red Hat Display', sans-serif;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      border: 1px solid #bfdbfe;
+      background: var(--cal-accent-soft);
+      color: var(--cal-text);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
-    /* Main Content Container */
-    .main-container {
+    .cal-event-pill:hover,
+    .cal-event-pill.is-selected {
+      border-color: var(--cal-accent);
+      outline: 1px solid var(--cal-accent);
+    }
+
+    .cal-event-time {
+      font-size: 11px;
+      color: var(--cal-muted);
+      font-weight: 500;
+    }
+
+    .cal-event-title {
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .cal-schedule-item {
+      border: 1px solid var(--cal-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--cal-bg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .cal-schedule-item:hover,
+    .cal-schedule-item.is-selected {
+      border-color: var(--cal-accent);
+      background: var(--cal-accent-soft);
+    }
+
+    /* Modal Popup */
+    .cal-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .cal-modal {
       width: 100%;
-      max-width: 1000px;
-      background-color: #ffffff;
-      border-radius: 4px;
-      margin: 8px 16px;
-      padding: 40px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      max-width: 720px;
+      max-height: 125vh;
+      overflow-y: auto;
+      border: 1px solid var(--cal-border);
+      border-radius: var(--cal-radius);
+      padding: 20px;
+      background: var(--cal-bg);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    h1, h2, h3, h4 {
-      font-family: 'Red Hat Text', sans-serif;
+    .cal-detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .cal-detail-title {
+      margin: 0;
+      font-size: 18px;
       font-weight: 700;
-      margin-bottom: 16px;
-      color: #000000;
     }
 
-    h1 {
-      font-size: 1.25rem;
+    .cal-detail-meta {
+      font-size: 12px;
+      color: var(--cal-muted);
+      line-height: 1.5;
     }
 
-    h2 {
-      font-size: 1.125rem;
+    .cal-detail-section {
+      font-size: 13px;
+      line-height: 1.5;
     }
 
-    h3 {
-      font-size: 1rem;
+    .cal-detail-section strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cal-muted);
+      margin-bottom: 4px;
     }
 
-    h4 {
-      font-size: 0.875rem;
+    .cal-detail-section ul {
+      margin: 0;
+      padding-left: 18px;
     }
 
-    p {
-      line-height: 1.6;
-      margin-bottom: 16px;
-      color: #333333;
+    .cal-join-wrap {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-start;
     }
 
-    @media (max-width: 1032px) {
-      .main-container {
-        width: calc(100% - 32px);
-      }
+    .cal-join-link {
+      display: inline-block;
+      padding: 8px 14px;
+      background: var(--cal-accent);
+      color: #ffffff;
+      text-decoration: none;
+      border: 1px solid var(--cal-accent);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .cal-enroll-link {
+      display: inline-block;
+      padding: 8px 14px;
+      background: var(--cal-enroll-bg);
+      color: var(--cal-enroll-text);
+      text-decoration: none;
+      border: 1px solid var(--cal-enroll-border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .cal-enroll-link:hover {
+      background: #dcfce7;
+    }
+
+    .cal-join-link.is-locked {
+      background: var(--cal-surface);
+      color: var(--cal-muted);
+      border-color: var(--cal-border);
+      cursor: not-allowed;
+    }
+
+    .cal-join-hint {
+      font-size: 12px;
+      color: var(--cal-muted);
+    }
+
+    .cal-empty {
+      padding: 24px;
+      text-align: center;
+      color: var(--cal-muted);
+      font-size: 14px;
+      border: 1px dashed var(--cal-border);
+      border-radius: 8px;
     }
   </style>
 </head>
 <body>
+  <!-- Centered 1000px target div -->
+  <div id="calendar-app" style="width: 1000px; margin: 0 auto;"></div>
 
-  <header class="top-banner">
-    <div class="banner-inner">
-      Partner Enablement Catalog
-    </div>
-  </header>
+  <script>
+    const VALID_VIEWS = ["day", "week", "month", "schedule"];
+    const JOIN_WINDOW_SEC = 15 * 60;
 
-  <main class="main-container">
-    <h1>Main Content Heading</h1>
-    <p>
-      This container is 1000px wide with a white background (#fff) and a 4px border radius, set against a vertical gray gradient. Headings and body copy use Red Hat Text, while the top banner uses Red Hat Display.
-    </p>
-  </main>
+    function nowEpochSec() {
+      return Math.floor(Date.now() / 1000);
+    }
 
+    function toEpochSec(value) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        return Math.floor(value);
+      }
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        return Math.floor(value.getTime() / 1000);
+      }
+      if (typeof value === "string" && value.trim() !== "") {
+        const numeric = Number(value);
+        if (Number.isFinite(numeric)) {
+          return Math.floor(numeric);
+        }
+        const parsed = Date.parse(value);
+        if (!Number.isNaN(parsed)) {
+          return Math.floor(parsed / 1000);
+        }
+      }
+      return null;
+    }
+
+    function epochSecToDate(epochSec) {
+      return new Date(epochSec * 1000);
+    }
+
+    function toDate(value) {
+      if (value instanceof Date) return new Date(value.getTime());
+      const sec = toEpochSec(value);
+      if (sec !== null) return epochSecToDate(sec);
+      return new Date();
+    }
+
+    function startOfDay(date) {
+      const d = toDate(date);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function addDays(date, days) {
+      const d = toDate(date);
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function startOfWeek(date, weekStartsOn = 0) {
+      const d = startOfDay(date);
+      const diff = (d.getDay() - weekStartsOn + 7) % 7;
+      return addDays(d, -diff);
+    }
+
+    function isSameDay(a, b) {
+      const da = toDate(a);
+      const db = toDate(b);
+      return (
+        da.getFullYear() === db.getFullYear() &&
+        da.getMonth() === db.getMonth() &&
+        da.getDate() === db.getDate()
+      );
+    }
+
+    function renderLocaleDateTime(epochSec, options = {}, timeZone) {
+      return epochSecToDate(epochSec).toLocaleString(undefined, {
+        ...options,
+        ...(timeZone ? { timeZone } : {})
+      });
+    }
+
+    function formatTimeRange(startSec, endSec, timeZone) {
+      if (startSec === null || startSec === undefined || endSec === null || endSec === undefined) {
+        return "";
+      }
+      const opts = {
+        hour: "numeric",
+        minute: "2-digit"
+      };
+      const startStr = renderLocaleDateTime(startSec, opts, timeZone);
+      const endStr = renderLocaleDateTime(endSec, opts, timeZone);
+      return `${startStr} – ${endStr}${timeZone ? ` (${timeZone})` : ""}`;
+    }
+
+    function formatClockTime(epochSec, timeZone) {
+      return renderLocaleDateTime(
+        epochSec,
+        {
+          hour: "numeric",
+          minute: "2-digit"
+        },
+        timeZone
+      );
+    }
+
+    function formatHeading(view, currentDate) {
+      const d = toDate(currentDate);
+      if (view === "day") {
+        return d.toLocaleString(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric"
+        });
+      }
+      if (view === "week") {
+        const weekStart = startOfWeek(d);
+        const weekEnd = addDays(weekStart, 6);
+        const startFmt = weekStart.toLocaleString(undefined, { month: "short", day: "numeric" });
+        const endFmt = weekEnd.toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        });
+        return `${startFmt} – ${endFmt}`;
+      }
+      if (view === "schedule") {
+        return "Upcoming & Current Schedule";
+      }
+      return d.toLocaleString(undefined, { month: "long", year: "numeric" });
+    }
+
+    function normalizeEvent(raw) {
+      return {
+        id: String(raw.id),
+        title: raw.title || "Untitled Event",
+        startdatetime: toEpochSec(raw.startdatetime),
+        enddatetime: toEpochSec(raw.enddatetime),
+        timezone: raw.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+        meetingUrl: raw.meetingUrl || raw["meeting url"] || "",
+        enrollmentUrl: raw.enrollmentUrl || raw["enrollment url"] || "",
+        description: raw.description || "",
+        objectives: Array.isArray(raw.objectives)
+          ? raw.objectives
+          : raw.objectives
+          ? [String(raw.objectives)]
+          : [],
+        audience: Array.isArray(raw.audience)
+          ? raw.audience.join(", ")
+          : raw.audience || ""
+      };
+    }
+
+    function parseAudiences(audienceStr) {
+      if (!audienceStr) return [];
+      return audienceStr
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    }
+
+    function getEventsForDay(events, dayDate) {
+      return events
+        .filter((ev) => ev.startdatetime !== null && isSameDay(ev.startdatetime, dayDate))
+        .sort((a, b) => (a.startdatetime ?? 0) - (b.startdatetime ?? 0));
+    }
+
+    function stepDate(view, currentDate, direction) {
+      const d = toDate(currentDate);
+      if (view === "day") return addDays(d, direction);
+      if (view === "week") return addDays(d, direction * 7);
+      if (view === "schedule") return d;
+      return new Date(d.getFullYear(), d.getMonth() + direction, 1);
+    }
+
+    function createCalendarView(target, options = {}) {
+      const container = typeof target === "string" ? document.querySelector(target) : target;
+      if (!container) {
+        throw new Error("Calendar target container not found.");
+      }
+
+      const state = {
+        view: VALID_VIEWS.includes(options.view) ? options.view : "month",
+        currentDate: toDate(options.date || new Date()),
+        events: Array.isArray(options.events) ? options.events.map(normalizeEvent) : [],
+        selectedEventId: null,
+        scheduleAudience: "all"
+      };
+
+      let activeKeydownHandler = null;
+
+      function closeModal() {
+        state.selectedEventId = null;
+        if (typeof options.onEventSelect === "function") {
+          options.onEventSelect(null);
+        }
+        render();
+      }
+
+      function createButton(label, { active = false, onClick } = {}) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `cal-btn${active ? " is-active" : ""}`;
+        btn.textContent = label;
+        if (onClick) btn.addEventListener("click", onClick);
+        return btn;
+      }
+
+      function createEventElement(ev, compact = false) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = `cal-event-pill${state.selectedEventId === ev.id ? " is-selected" : ""}`;
+        el.addEventListener("click", () => {
+          state.selectedEventId = ev.id;
+          if (typeof options.onEventSelect === "function") {
+            options.onEventSelect(ev);
+          }
+          render();
+        });
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "cal-event-time";
+        timeEl.textContent = compact
+          ? ev.startdatetime !== null
+            ? formatClockTime(ev.startdatetime, ev.timezone)
+            : ""
+          : formatTimeRange(ev.startdatetime, ev.enddatetime, ev.timezone);
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "cal-event-title";
+        titleEl.textContent = ev.title;
+
+        el.append(timeEl, titleEl);
+        return el;
+      }
+
+      function renderMonthView() {
+        const grid = document.createElement("div");
+        grid.className = "cal-month-grid";
+
+        const dowNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        dowNames.forEach((name) => {
+          const h = document.createElement("div");
+          h.className = "cal-dow-header";
+          h.textContent = name;
+          grid.appendChild(h);
+        });
+
+        const year = state.currentDate.getFullYear();
+        const month = state.currentDate.getMonth();
+        const firstOfMonth = new Date(year, month, 1);
+        const gridStart = startOfWeek(firstOfMonth);
+        const today = new Date();
+
+        for (let i = 0; i < 42; i++) {
+          const cellDate = addDays(gridStart, i);
+          const inMonth = cellDate.getMonth() === month;
+          const cell = document.createElement("div");
+          cell.className = `cal-day-cell${!inMonth ? " is-outside" : ""}${
+            isSameDay(cellDate, today) ? " is-today" : ""
+          }`;
+
+          const num = document.createElement("span");
+          num.className = "cal-day-number";
+          num.textContent = String(cellDate.getDate());
+          cell.appendChild(num);
+
+          const dayEvents = getEventsForDay(state.events, cellDate);
+          dayEvents.forEach((ev) => cell.appendChild(createEventElement(ev, true)));
+
+          grid.appendChild(cell);
+        }
+
+        return grid;
+      }
+
+      function renderWeekView() {
+        const grid = document.createElement("div");
+        grid.className = "cal-week-grid";
+        const weekStart = startOfWeek(state.currentDate);
+
+        for (let i = 0; i < 7; i++) {
+          const dayDate = addDays(weekStart, i);
+          const col = document.createElement("div");
+          col.className = "cal-week-col";
+
+          const header = document.createElement("div");
+          header.className = "cal-week-col-header";
+          header.textContent = dayDate.toLocaleString(undefined, {
+            weekday: "short",
+            month: "numeric",
+            day: "numeric"
+          });
+
+          col.appendChild(header);
+          const dayEvents = getEventsForDay(state.events, dayDate);
+          if (dayEvents.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "cal-event-time";
+            empty.textContent = "No events";
+            col.appendChild(empty);
+          } else {
+            dayEvents.forEach((ev) => col.appendChild(createEventElement(ev, false)));
+          }
+
+          grid.appendChild(col);
+        }
+
+        return grid;
+      }
+
+      function renderDayView() {
+        const list = document.createElement("div");
+        list.className = "cal-day-view-list";
+        const dayEvents = getEventsForDay(state.events, state.currentDate);
+
+        if (dayEvents.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "cal-empty";
+          empty.textContent = "No events scheduled for this day.";
+          list.appendChild(empty);
+          return list;
+        }
+
+        dayEvents.forEach((ev) => list.appendChild(createEventElement(ev, false)));
+        return list;
+      }
+
+      function renderScheduleView() {
+        const list = document.createElement("div");
+        list.className = "cal-schedule-list";
+
+        const nowSec = nowEpochSec();
+        const upcoming = state.events
+          .filter((ev) => ev.enddatetime !== null && ev.enddatetime >= nowSec)
+          .sort((a, b) => (a.startdatetime ?? 0) - (b.startdatetime ?? 0));
+
+        if (upcoming.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "cal-empty";
+          empty.textContent = "No present or upcoming events found.";
+          list.appendChild(empty);
+          return list;
+        }
+
+        const uniqueAudiences = Array.from(
+          new Set(upcoming.flatMap((ev) => parseAudiences(ev.audience)))
+        ).sort((a, b) => a.localeCompare(b));
+
+        if (state.scheduleAudience !== "all" && !uniqueAudiences.includes(state.scheduleAudience)) {
+          state.scheduleAudience = "all";
+        }
+
+        const filtered =
+          state.scheduleAudience === "all"
+            ? upcoming
+            : upcoming.filter((ev) => parseAudiences(ev.audience).includes(state.scheduleAudience));
+
+        const filterBar = document.createElement("div");
+        filterBar.className = "cal-schedule-filter-bar";
+
+        const label = document.createElement("label");
+        label.className = "cal-schedule-filter-label";
+        label.textContent = "Audience:";
+
+        const select = document.createElement("select");
+        select.className = "cal-select";
+        select.setAttribute("aria-label", "Filter upcoming events by audience");
+
+        const allOpt = document.createElement("option");
+        allOpt.value = "all";
+        allOpt.textContent = "All Audiences";
+        select.appendChild(allOpt);
+
+        uniqueAudiences.forEach((audName) => {
+          const opt = document.createElement("option");
+          opt.value = audName;
+          opt.textContent = audName;
+          select.appendChild(opt);
+        });
+
+        select.value = state.scheduleAudience;
+        select.addEventListener("change", (e) => {
+          state.scheduleAudience = e.target.value;
+          render();
+        });
+
+        label.appendChild(select);
+
+        const countEl = document.createElement("span");
+        countEl.className = "cal-schedule-count";
+        countEl.textContent = `${filtered.length} of ${upcoming.length} upcoming event${
+          upcoming.length === 1 ? "" : "s"
+        }`;
+
+        filterBar.append(label, countEl);
+        list.appendChild(filterBar);
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "cal-empty";
+          empty.textContent = `No upcoming events for "${state.scheduleAudience}".`;
+          list.appendChild(empty);
+          return list;
+        }
+
+        filtered.forEach((ev) => {
+          const row = document.createElement("div");
+          row.className = `cal-schedule-item${state.selectedEventId === ev.id ? " is-selected" : ""}`;
+          row.addEventListener("click", () => {
+            state.selectedEventId = ev.id;
+            if (typeof options.onEventSelect === "function") {
+              options.onEventSelect(ev);
+            }
+            render();
+          });
+
+          const left = document.createElement("div");
+          left.style.display = "flex";
+          left.style.flexDirection = "column";
+          left.style.gap = "2px";
+
+          const dateLabel =
+            ev.startdatetime !== null
+              ? renderLocaleDateTime(ev.startdatetime, {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric"
+                })
+              : "";
+
+          const meta = document.createElement("div");
+          meta.className = "cal-event-time";
+          meta.textContent = `${dateLabel} • ${formatTimeRange(
+            ev.startdatetime,
+            ev.enddatetime,
+            ev.timezone
+          )}`;
+
+          const title = document.createElement("div");
+          title.className = "cal-event-title";
+          title.textContent = ev.title;
+
+          left.append(meta, title);
+
+          if (ev.audience) {
+            const aud = document.createElement("div");
+            aud.className = "cal-event-time";
+            aud.textContent = `Audience: ${ev.audience}`;
+            left.appendChild(aud);
+          }
+
+          row.appendChild(left);
+          list.appendChild(row);
+        });
+
+        return list;
+      }
+
+      function renderDetailModal(ev) {
+        const backdrop = document.createElement("div");
+        backdrop.className = "cal-modal-backdrop";
+        backdrop.setAttribute("role", "dialog");
+        backdrop.setAttribute("aria-modal", "true");
+        backdrop.setAttribute("aria-label", ev.title);
+
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) {
+            closeModal();
+          }
+        });
+
+        const modal = document.createElement("div");
+        modal.className = "cal-modal";
+
+        const header = document.createElement("div");
+        header.className = "cal-detail-header";
+
+        const title = document.createElement("h3");
+        title.className = "cal-detail-title";
+        title.textContent = ev.title;
+
+        const closeBtn = createButton("✕", {
+          onClick: closeModal
+        });
+        closeBtn.setAttribute("aria-label", "Close event details");
+
+        header.append(title, closeBtn);
+        modal.appendChild(header);
+
+        const dateStr =
+          ev.startdatetime !== null
+            ? renderLocaleDateTime(ev.startdatetime, {
+                weekday: "long",
+                month: "short",
+                day: "numeric",
+                year: "numeric"
+              })
+            : "";
+
+        const meta = document.createElement("div");
+        meta.className = "cal-detail-meta";
+        meta.textContent = `${dateStr} • ${formatTimeRange(
+          ev.startdatetime,
+          ev.enddatetime,
+          ev.timezone
+        )} • ID: ${ev.id}`;
+        modal.appendChild(meta);
+
+        if (ev.description) {
+          const descSec = document.createElement("div");
+          descSec.className = "cal-detail-section";
+          const strong = document.createElement("strong");
+          strong.textContent = "Description";
+          const p = document.createElement("div");
+          p.textContent = ev.description;
+          descSec.append(strong, p);
+          modal.appendChild(descSec);
+        }
+
+        if (ev.objectives.length > 0) {
+          const objSec = document.createElement("div");
+          objSec.className = "cal-detail-section";
+          const strong = document.createElement("strong");
+          strong.textContent = "Objectives";
+          const ul = document.createElement("ul");
+          ev.objectives.forEach((item) => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            ul.appendChild(li);
+          });
+          objSec.append(strong, ul);
+          modal.appendChild(objSec);
+        }
+
+        if (ev.audience) {
+          const audSec = document.createElement("div");
+          audSec.className = "cal-detail-section";
+          const strong = document.createElement("strong");
+          strong.textContent = "Audience";
+          const val = document.createElement("div");
+          val.textContent = ev.audience;
+          audSec.append(strong, val);
+          modal.appendChild(audSec);
+        }
+
+        if (ev.meetingUrl || ev.enrollmentUrl) {
+          const joinWrap = document.createElement("div");
+          joinWrap.className = "cal-join-wrap";
+
+          const nowSec = nowEpochSec();
+          const hasValidStart = typeof ev.startdatetime === "number" && Number.isFinite(ev.startdatetime);
+          const unlockAtSec = hasValidStart ? ev.startdatetime - JOIN_WINDOW_SEC : null;
+
+          const hasValidEnd = typeof ev.enddatetime === "number" && Number.isFinite(ev.enddatetime);
+          const isEventOver = hasValidEnd
+            ? nowSec > ev.enddatetime
+            : hasValidStart && nowSec > ev.startdatetime + 60 * 60;
+
+          const isEnrollPhase = !isEventOver && hasValidStart && nowSec < unlockAtSec;
+          const canJoin = !isEventOver && hasValidStart && nowSec >= unlockAtSec;
+
+          if (isEnrollPhase) {
+            if (ev.enrollmentUrl) {
+              const enrollLink = document.createElement("a");
+              enrollLink.className = "cal-enroll-link";
+              enrollLink.href = ev.enrollmentUrl;
+              enrollLink.target = "_blank";
+              enrollLink.rel = "noopener noreferrer";
+              enrollLink.textContent = "Enroll";
+              joinWrap.appendChild(enrollLink);
+            } else {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "cal-join-link is-locked";
+              btn.disabled = true;
+              btn.setAttribute("aria-disabled", "true");
+              btn.textContent = "Enroll";
+              joinWrap.appendChild(btn);
+            }
+
+            const hint = document.createElement("span");
+            hint.className = "cal-join-hint";
+            hint.textContent = `Join Meeting unlocks at ${formatClockTime(
+              unlockAtSec,
+              ev.timezone
+            )} (15 mins before start)`;
+            joinWrap.appendChild(hint);
+          } else if (canJoin && ev.meetingUrl) {
+            const link = document.createElement("a");
+            link.className = "cal-join-link";
+            link.href = ev.meetingUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Join Meeting";
+            joinWrap.appendChild(link);
+          } else {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cal-join-link is-locked";
+            btn.disabled = true;
+            btn.setAttribute("aria-disabled", "true");
+            btn.textContent = "Join Meeting";
+
+            const hint = document.createElement("span");
+            hint.className = "cal-join-hint";
+
+            if (isEventOver) {
+              hint.textContent = "Event is over";
+            } else if (!hasValidStart) {
+              hint.textContent = "Start time unavailable; meeting join is locked.";
+            } else {
+              hint.textContent = "Meeting URL unavailable.";
+            }
+
+            joinWrap.append(btn, hint);
+          }
+
+          modal.appendChild(joinWrap);
+        }
+
+        backdrop.appendChild(modal);
+
+        activeKeydownHandler = (e) => {
+          if (e.key === "Escape") {
+            closeModal();
+          }
+        };
+        document.addEventListener("keydown", activeKeydownHandler);
+
+        return backdrop;
+      }
+
+      function render() {
+        if (activeKeydownHandler) {
+          document.removeEventListener("keydown", activeKeydownHandler);
+          activeKeydownHandler = null;
+        }
+
+        container.innerHTML = "";
+
+        const root = document.createElement("div");
+        root.className = "cal-root";
+
+        const toolbar = document.createElement("div");
+        toolbar.className = "cal-toolbar";
+
+        const navGroup = document.createElement("div");
+        navGroup.className = "cal-nav-group";
+
+        const isSchedule = state.view === "schedule";
+
+        const prevBtn = createButton("‹ Prev", {
+          onClick: () => {
+            state.currentDate = stepDate(state.view, state.currentDate, -1);
+            render();
+          }
+        });
+        prevBtn.disabled = isSchedule;
+
+        const todayBtn = createButton("Today", {
+          onClick: () => {
+            state.currentDate = new Date();
+            render();
+          }
+        });
+        todayBtn.disabled = isSchedule;
+
+        const nextBtn = createButton("Next ›", {
+          onClick: () => {
+            state.currentDate = stepDate(state.view, state.currentDate, 1);
+            render();
+          }
+        });
+        nextBtn.disabled = isSchedule;
+
+        const heading = document.createElement("h2");
+        heading.className = "cal-title";
+        heading.textContent = formatHeading(state.view, state.currentDate);
+
+        navGroup.append(prevBtn, todayBtn, nextBtn, heading);
+
+        const viewGroup = document.createElement("div");
+        viewGroup.className = "cal-view-group";
+
+        const viewLabels = {
+          day: "Daily",
+          week: "Weekly",
+          month: "Monthly",
+          schedule: "Schedule"
+        };
+
+        VALID_VIEWS.forEach((v) => {
+          viewGroup.appendChild(
+            createButton(viewLabels[v], {
+              active: state.view === v,
+              onClick: () => api.setView(v)
+            })
+          );
+        });
+
+        toolbar.append(navGroup, viewGroup);
+        root.appendChild(toolbar);
+
+        const layout = document.createElement("div");
+        layout.className = "cal-layout";
+
+        let mainView;
+        if (state.view === "day") mainView = renderDayView();
+        else if (state.view === "week") mainView = renderWeekView();
+        else if (state.view === "schedule") mainView = renderScheduleView();
+        else mainView = renderMonthView();
+
+        layout.appendChild(mainView);
+        root.appendChild(layout);
+
+        const selectedEvent = state.events.find((e) => e.id === state.selectedEventId) || null;
+        if (selectedEvent) {
+          root.appendChild(renderDetailModal(selectedEvent));
+        }
+
+        container.appendChild(root);
+      }
+
+      const api = {
+        setView(nextView) {
+          if (!VALID_VIEWS.includes(nextView)) {
+            throw new Error(`Invalid view "${nextView}". Use: ${VALID_VIEWS.join(", ")}`);
+          }
+          state.view = nextView;
+          if (typeof options.onViewChange === "function") {
+            options.onViewChange(nextView);
+          }
+          render();
+        },
+        setDate(nextDate) {
+          state.currentDate = toDate(nextDate);
+          render();
+        },
+        setEvents(nextEvents) {
+          state.events = Array.isArray(nextEvents) ? nextEvents.map(normalizeEvent) : [];
+          if (
+            state.selectedEventId &&
+            !state.events.some((e) => e.id === state.selectedEventId)
+          ) {
+            state.selectedEventId = null;
+          }
+          render();
+        },
+        selectEvent(eventId) {
+          state.selectedEventId = eventId ? String(eventId) : null;
+          render();
+        },
+        getState() {
+          return {
+            view: state.view,
+            currentDate: new Date(state.currentDate.getTime()),
+            events: [...state.events],
+            selectedEventId: state.selectedEventId,
+            scheduleAudience: state.scheduleAudience
+          };
+        }
+      };
+
+      render();
+      return api;
+    }
+
+    const ENROLLMENT_URL = "https://luma.com/x7jc8yid";
+
+    const sampleEvents = [
+      {
+        id: "evt-100",
+        title: "Morning Standup & Incident Triage",
+        startdatetime: 1796223600,
+        enddatetime: 1796225400,
+        timezone: "America/Chicago",
+        "meeting url": "https://meet.example.com/morning-standup",
+        "enrollment url": ENROLLMENT_URL,
+        description: "Daily check-in on open tickets, deploy status, and overnight alerts.",
+        objectives: [
+          "Assign owners to high-severity alerts",
+          "Confirm today's release readiness"
+        ],
+        audience: "Backend Engineers, SRE"
+      },
+      {
+        id: "evt-101",
+        title: "Q1 Product Architecture Sync",
+        startdatetime: 1796241600,
+        enddatetime: 1796245200,
+        timezone: "America/Chicago",
+        "meeting url": "https://meet.example.com/q1-arch",
+        "enrollment url": ENROLLMENT_URL,
+        description: "Review core service boundaries and API contracts before sprint planning.",
+        objectives: [
+          "Finalize event schema across services",
+          "Resolve open latency bottlenecks"
+        ],
+        audience: "Backend Engineers, Tech Leads"
+      },
+      {
+        id: "evt-102",
+        title: "Customer Onboarding Workshop",
+        startdatetime: 1796401800,
+        enddatetime: 1796406300,
+        timezone: "America/Chicago",
+        meetingUrl: "https://meet.example.com/onboarding-ws",
+        enrollmentUrl: ENROLLMENT_URL,
+        description: "Hands-on walkthrough for new enterprise workspace administrators.",
+        objectives: [
+          "Configure SSO and role permissions",
+          "Import initial team calendars"
+        ],
+        audience: "Enterprise Admins, Customer Success"
+      },
+      {
+        id: "evt-103",
+        title: "Design System Accessibility Audit",
+        startdatetime: 1796470800,
+        enddatetime: 1796476200,
+        timezone: "America/New_York",
+        meetingUrl: "https://meet.example.com/a11y-audit",
+        enrollmentUrl: ENROLLMENT_URL,
+        description: "Evaluate keyboard navigation, focus states, and contrast across core UI components.",
+        objectives: [
+          "Verify WCAG AA contrast ratios",
+          "Document modal and focus-trap fixes"
+        ],
+        audience: "Frontend Engineers, Product Designers"
+      },
+      {
+        id: "evt-104",
+        title: "Customer Success Renewal Playbook",
+        startdatetime: 1796749200,
+        enddatetime: 1796752800,
+        timezone: "America/Chicago",
+        "meeting url": "https://meet.example.com/renewal-playbook",
+        "enrollment url": ENROLLMENT_URL,
+        description: "Align on health-score triggers, expansion talking points, and Q1 renewal timelines.",
+        objectives: [
+          "Standardize executive business review templates",
+          "Identify at-risk accounts for early outreach"
+        ],
+        audience: "Customer Success, Account Managers"
+      },
+      {
+        id: "evt-105",
+        title: "API Rate-Limiting & Caching Deep Dive",
+        startdatetime: 1796943600,
+        enddatetime: 1796948100,
+        timezone: "America/Los_Angeles",
+        meetingUrl: "https://meet.example.com/rate-limiting",
+        enrollmentUrl: ENROLLMENT_URL,
+        description: "Walk through token-bucket throttling strategies and Redis cache invalidation rules.",
+        objectives: [
+          "Compare sliding-window vs. token-bucket limits",
+          "Reduce burst traffic spikes on public endpoints"
+        ],
+        audience: "Backend Engineers, SRE"
+      },
+      {
+        id: "evt-106",
+        title: "Product Roadmap & Beta Feedback Session",
+        startdatetime: 1797291600,
+        enddatetime: 1797295200,
+        timezone: "America/Chicago",
+        "meeting url": "https://meet.example.com/beta-feedback",
+        "enrollment url": ENROLLMENT_URL,
+        description: "Share upcoming Q1 milestones and gather structured feedback from beta participants.",
+        objectives: [
+          "Prioritize top workflow requests from beta users",
+          "Clarify rollout dates for new calendar features"
+        ],
+        audience: "Enterprise Admins, Product Designers, Tech Leads"
+      },
+      {
+        id: "evt-107",
+        title: "Year-End Release & Runbook GameDay",
+        startdatetime: 1797613800,
+        enddatetime: 1797619200,
+        timezone: "America/Chicago",
+        meetingUrl: "https://meet.example.com/gameday-drill",
+        enrollmentUrl: ENROLLMENT_URL,
+        description: "Simulated failover exercise and runbook verification ahead of holiday code freeze.",
+        objectives: [
+          "Test automated alert escalation paths",
+          "Update rollback procedures for core services"
+        ],
+        audience: "SRE, Backend Engineers"
+      }
+    ];
+
+    const calendar = createCalendarView("#calendar-app", {
+      view: "month",
+      date: "2026-12-02",
+      events: sampleEvents,
+      onViewChange: (view) => console.log("Active view:", view),
+      onEventSelect: (ev) => console.log("Selected event:", ev)
+    });
+  </script>
 </body>
 </html>
