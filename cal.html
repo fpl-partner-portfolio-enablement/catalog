@@ -13,6 +13,9 @@
       --cal-muted: #64748b;
       --cal-accent: #2563eb;
       --cal-accent-soft: #eff6ff;
+      --cal-enroll-bg: #f0fdf4;
+      --cal-enroll-border: #16a34a;
+      --cal-enroll-text: #15803d;
       --cal-radius: 10px;
       --cal-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -353,6 +356,25 @@
       cursor: pointer;
     }
 
+    .cal-enroll-link {
+      display: inline-block;
+      padding: 8px 14px;
+      background: var(--cal-enroll-bg);
+      color: var(--cal-enroll-text);
+      text-decoration: none;
+      border: 1px solid var(--cal-enroll-border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .cal-enroll-link:hover {
+      background: #dcfce7;
+    }
+
     .cal-join-link.is-locked {
       background: var(--cal-surface);
       color: var(--cal-muted);
@@ -472,6 +494,7 @@
         enddatetime: raw.enddatetime,
         timezone: raw.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
         meetingUrl: raw.meetingUrl || raw["meeting url"] || "",
+        enrollmentUrl: raw.enrollmentUrl || raw["enrollment url"] || "",
         description: raw.description || "",
         objectives: Array.isArray(raw.objectives)
           ? raw.objectives
@@ -874,16 +897,51 @@
           modal.appendChild(audSec);
         }
 
-        if (ev.meetingUrl) {
+        if (ev.meetingUrl || ev.enrollmentUrl) {
           const joinWrap = document.createElement("div");
           joinWrap.className = "cal-join-wrap";
 
+          const nowMs = Date.now();
           const parsedStart = new Date(ev.startdatetime);
           const hasValidStart = Boolean(ev.startdatetime) && !Number.isNaN(parsedStart.getTime());
           const unlockAtMs = hasValidStart ? parsedStart.getTime() - JOIN_WINDOW_MS : NaN;
-          const canJoin = hasValidStart && Date.now() >= unlockAtMs;
 
-          if (canJoin) {
+          const parsedEnd = new Date(ev.enddatetime);
+          const hasValidEnd = Boolean(ev.enddatetime) && !Number.isNaN(parsedEnd.getTime());
+          const isEventOver = hasValidEnd
+            ? nowMs > parsedEnd.getTime()
+            : hasValidStart && nowMs > parsedStart.getTime() + 60 * 60 * 1000;
+
+          const isEnrollPhase = !isEventOver && hasValidStart && nowMs < unlockAtMs;
+          const canJoin = !isEventOver && hasValidStart && nowMs >= unlockAtMs;
+
+          if (isEnrollPhase) {
+            if (ev.enrollmentUrl) {
+              const enrollLink = document.createElement("a");
+              enrollLink.className = "cal-enroll-link";
+              enrollLink.href = ev.enrollmentUrl;
+              enrollLink.target = "_blank";
+              enrollLink.rel = "noopener noreferrer";
+              enrollLink.textContent = "Enroll";
+              joinWrap.appendChild(enrollLink);
+            } else {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "cal-join-link is-locked";
+              btn.disabled = true;
+              btn.setAttribute("aria-disabled", "true");
+              btn.textContent = "Enroll";
+              joinWrap.appendChild(btn);
+            }
+
+            const hint = document.createElement("span");
+            hint.className = "cal-join-hint";
+            hint.textContent = `Join Meeting unlocks at ${formatClockTime(
+              new Date(unlockAtMs),
+              ev.timezone
+            )} (15 mins before start)`;
+            joinWrap.appendChild(hint);
+          } else if (canJoin && ev.meetingUrl) {
             const link = document.createElement("a");
             link.className = "cal-join-link";
             link.href = ev.meetingUrl;
@@ -901,9 +959,14 @@
 
             const hint = document.createElement("span");
             hint.className = "cal-join-hint";
-            hint.textContent = hasValidStart
-              ? `Available at ${formatClockTime(new Date(unlockAtMs), ev.timezone)} (15 mins before start)`
-              : "Start time unavailable; meeting join is locked.";
+
+            if (isEventOver) {
+              hint.textContent = "Event is over";
+            } else if (!hasValidStart) {
+              hint.textContent = "Start time unavailable; meeting join is locked.";
+            } else {
+              hint.textContent = "Meeting URL unavailable.";
+            }
 
             joinWrap.append(btn, hint);
           }
@@ -1058,6 +1121,8 @@
       return api;
     }
 
+    const ENROLLMENT_URL = "https://luma.com/x7jc8yid";
+
     const sampleEvents = [
       {
         id: "evt-100",
@@ -1066,6 +1131,7 @@
         enddatetime: "2026-12-02T09:30:00-06:00",
         timezone: "America/Chicago",
         "meeting url": "https://meet.example.com/morning-standup",
+        "enrollment url": ENROLLMENT_URL,
         description: "Daily check-in on open tickets, deploy status, and overnight alerts.",
         objectives: [
           "Assign owners to high-severity alerts",
@@ -1080,6 +1146,7 @@
         enddatetime: "2026-12-02T15:00:00-06:00",
         timezone: "America/Chicago",
         "meeting url": "https://meet.example.com/q1-arch",
+        "enrollment url": ENROLLMENT_URL,
         description: "Review core service boundaries and API contracts before sprint planning.",
         objectives: [
           "Finalize event schema across services",
@@ -1094,6 +1161,7 @@
         enddatetime: "2026-12-04T11:45:00-06:00",
         timezone: "America/Chicago",
         meetingUrl: "https://meet.example.com/onboarding-ws",
+        enrollmentUrl: ENROLLMENT_URL,
         description: "Hands-on walkthrough for new enterprise workspace administrators.",
         objectives: [
           "Configure SSO and role permissions",
@@ -1108,6 +1176,7 @@
         enddatetime: "2026-12-05T14:30:00-05:00",
         timezone: "America/New_York",
         meetingUrl: "https://meet.example.com/a11y-audit",
+        enrollmentUrl: ENROLLMENT_URL,
         description: "Evaluate keyboard navigation, focus states, and contrast across core UI components.",
         objectives: [
           "Verify WCAG AA contrast ratios",
@@ -1122,6 +1191,7 @@
         enddatetime: "2026-12-08T12:00:00-06:00",
         timezone: "America/Chicago",
         "meeting url": "https://meet.example.com/renewal-playbook",
+        "enrollment url": ENROLLMENT_URL,
         description: "Align on health-score triggers, expansion talking points, and Q1 renewal timelines.",
         objectives: [
           "Standardize executive business review templates",
@@ -1136,6 +1206,7 @@
         enddatetime: "2026-12-10T16:15:00-08:00",
         timezone: "America/Los_Angeles",
         meetingUrl: "https://meet.example.com/rate-limiting",
+        enrollmentUrl: ENROLLMENT_URL,
         description: "Walk through token-bucket throttling strategies and Redis cache invalidation rules.",
         objectives: [
           "Compare sliding-window vs. token-bucket limits",
@@ -1150,6 +1221,7 @@
         enddatetime: "2026-12-14T17:00:00-06:00",
         timezone: "America/Chicago",
         "meeting url": "https://meet.example.com/beta-feedback",
+        "enrollment url": ENROLLMENT_URL,
         description: "Share upcoming Q1 milestones and gather structured feedback from beta participants.",
         objectives: [
           "Prioritize top workflow requests from beta users",
@@ -1164,6 +1236,7 @@
         enddatetime: "2026-12-18T11:00:00-06:00",
         timezone: "America/Chicago",
         meetingUrl: "https://meet.example.com/gameday-drill",
+        enrollmentUrl: ENROLLMENT_URL,
         description: "Simulated failover exercise and runbook verification ahead of holiday code freeze.",
         objectives: [
           "Test automated alert escalation paths",
