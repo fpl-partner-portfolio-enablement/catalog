@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Training Catalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Red Hat Text"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fef2f2',
+              100: '#fee2e2',
+              600: '#dc2626',
+              700: '#b91c1c',
+              800: '#991b1b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base typography & smooth custom scrollbar for guided filter sidebar */
+    body {
+      font-family: 'Red Hat Text', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Requested 1000px centered catalog container (.catalog-body) with 200px left / 800px right split */
+    .catalog-body {
+      width: 1000px;
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .catalog-left-sidebar {
+      width: 200px;
+      min-width: 200px;
+      max-width: 200px;
+      flex-shrink: 0;
+      background-color: #f8fafc;
+      border-right: 1px solid #e2e8f0;
+    }
+
+    .catalog-right-column {
+      width: 800px;
+      max-width: 800px;
+      flex: 1 1 800px;
+      min-width: 0;
+      background-color: #ffffff;
+    }
+
+    /* Responsive adaptation for smaller viewports while preserving exact 1000px (200px / 800px) on >= 1024px */
+    @media (max-width: 1023px) {
+      .catalog-body {
+        width: 100%;
+        flex-direction: column;
+        border-radius: 12px;
+      }
+
+      .catalog-left-sidebar {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .catalog-right-column {
+        width: 100%;
+        max-width: 100%;
+        flex: 1 1 auto;
+      }
+    }
+
+    /* Subtle filter group scroll styling */
+    .filter-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .filter-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .filter-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .filter-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-2 sm:px-4 lg:py-8">
+  <!-- Main 1000px Centered Catalog Container: 200px Left Sidebar + 800px Right Column -->
+  <main id="catalogBody" class="catalog-body" aria-label="Training Catalog">
+    <!-- LEFT SIDEBAR (200px wide on desktop): Guided Filters -->
+    <aside id="leftSidebar" class="catalog-left-sidebar p-3 flex flex-col gap-4" aria-label="Guided Filters">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <div class="flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-red-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Guided Filters</h2>
+        </div>
+        <span
+          id="activeFilterBadge"
+          class="hidden inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-red-600 text-white"
+        >0</span>
+      </div>
+
+      <button
+        id="sidebarClearBtn"
+        type="button"
+        class="w-full py-1.5 px-2 text-[11px] font-semibold text-red-700 bg-red-50 hover:bg-red-100 disabled:opacity-40 disabled:pointer-events-none border border-red-200 rounded-md transition cursor-pointer"
+        disabled
+      >
+        Clear All Filters
+      </button>
+
+      <!-- Dynamic Filter Groups Container -->
+      <div id="filterGroupsContainer" class="flex flex-col gap-3.5 text-xs"></div>
+    </aside>
+
+    <!-- RIGHT COLUMN (800px wide on desktop): Top Search Bar + Toolbar + Course Tiles/List -->
+    <section id="rightColumn" class="catalog-right-column p-4 sm:p-5 flex flex-col gap-4" aria-label="Course Catalog Results">
+      <!-- Top Search Bar -->
+      <div class="w-full">
+        <label for="catalogSearchInput" class="sr-only">Search courses by title, SKU, description, skills, keywords, or tags</label>
+        <div class="relative flex items-center">
+          <svg
+            class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            id="catalogSearchInput"
+            type="search"
+            placeholder="Search courses by title, SKU, skill tags, keywords, product, role..."
+            class="w-full pl-10 pr-24 py-2.5 text-sm text-slate-900 placeholder-slate-400 bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 focus:border-red-600 focus:ring-2 focus:ring-red-600/15 rounded-lg outline-none transition"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden right-2.5 absolute px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded transition cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls Bar: Result Count, Sort Selector, and Tile / List View Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <div class="flex items-center gap-2">
+          <p id="resultsSummary" class="text-xs sm:text-sm font-medium text-slate-700">
+            Showing <span class="font-bold text-slate-900">0</span> courses
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 ml-auto">
+          <!-- Sort Dropdown -->
+          <div class="flex items-center gap-1.5">
+            <label for="sortSelect" class="text-xs font-medium text-slate-500 whitespace-nowrap">Sort:</label>
+            <select
+              id="sortSelect"
+              class="text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-red-600 cursor-pointer"
+            >
+              <option value="displayOrder" selected>Display Order (#1–#12)</option>
+              <option value="titleAsc">Title (A → Z)</option>
+              <option value="titleDesc">Title (Z → A)</option>
+              <option value="expertiseAsc">Expertise (Beginner → Expert)</option>
+            </select>
+          </div>
+
+          <!-- View Mode Switcher: Tile View vs List View -->
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" role="group" aria-label="Course layout view toggle">
+            <button
+              id="tileViewBtn"
+              type="button"
+              aria-pressed="true"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              <span>Tile View</span>
+            </button>
+            <button
+              id="listViewBtn"
+              type="button"
+              aria-pressed="false"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              <span>List View</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tile Detail Density Bar (Shown when Tile View is active) -->
+      <div id="tileDensityBar" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-lg text-xs">
+        <span class="font-medium text-slate-600">Tile Content:</span>
+        <div class="inline-flex flex-wrap items-center bg-slate-200/70 p-0.5 rounded-md gap-0.5" role="group" aria-label="Tile detail level">
+          <button
+            id="tileTitleOnlyBtn"
+            type="button"
+            aria-pressed="true"
+            class="px-2.5 py-1 text-[11px] font-semibold rounded bg-white text-slate-900 shadow-2xs transition cursor-pointer"
+          >
+            SKU &amp; Title Only
+          </button>
+          <button
+            id="tileCompactBtn"
+            type="button"
+            aria-pressed="false"
+            class="px-2.5 py-1 text-[11px] font-semibold rounded text-slate-700 hover:text-slate-950 transition cursor-pointer"
+          >
+            SKU, Title &amp; Short Desc
+          </button>
+          <button
+            id="tileFullBtn"
+            type="button"
+            aria-pressed="false"
+            class="px-2.5 py-1 text-[11px] font-semibold rounded text-slate-700 hover:text-slate-950 transition cursor-pointer"
+          >
+            All Details
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Filter Chips Strip -->
+      <div id="activeChipsContainer" class="hidden flex-wrap items-center gap-1.5"></div>
+
+      <!-- Course Results Container (Rendered as Tiles or List) -->
+      <div id="coursesContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" aria-live="polite"></div>
+
+      <!-- Empty State when no courses match active filters -->
+      <div
+        id="emptyState"
+        class="hidden flex-col items-center justify-center text-center py-12 px-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl"
+      >
+        <div class="w-11 h-11 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-3">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-900">No matching courses found</h3>
+        <p class="mt-1 text-xs text-slate-500 max-w-sm">
+          Try adjusting your search keywords or clearing one or more guided filters in the sidebar.
+        </p>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="mt-4 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-xs transition cursor-pointer"
+        >
+          Reset All Filters &amp; Search
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Course Detail Modal -->
+  <div
+    id="courseDetailModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-2xs p-3 sm:p-5"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detailModalTitle"
+  >
+    <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <div class="flex items-start gap-3 min-w-0">
+          <div id="detailModalIcon" class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden"></div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
+              <span id="detailModalSku" class="font-mono bg-slate-200/80 text-slate-800 px-2 py-0.5 rounded"></span>
+              <span id="detailModalOrder" class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded"></span>
+              <span id="detailModalFormat" class="bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded"></span>
+            </div>
+            <h2 id="detailModalTitle" class="mt-1 text-base sm:text-lg font-bold text-slate-900 leading-snug"></h2>
+          </div>
+        </div>
+        <button
+          id="closeDetailModalBtn"
+          type="button"
+          class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-lg transition cursor-pointer shrink-0"
+          aria-label="Close course details"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Course Detail Modal Body -->
+      <div id="detailModalBody" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700"></div>
+    </div>
+  </div>
+
+  <!-- Raw JSON Dataset Inspector Modal -->
+  <div
+    id="jsonDatasetModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-2xs p-3 sm:p-5"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="jsonModalTitle"
+  >
+    <div class="bg-white w-full max-w-3xl max-h-[88vh] rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50">
+        <div>
+          <h2 id="jsonModalTitle" class="text-sm sm:text-base font-bold text-slate-900">Training Catalog JSON Array</h2>
+          <p class="text-xs text-slate-500">Structured source data containing all course attributes, SKUs, categories, and display order.</p>
+        </div>
+        <button
+          id="closeJsonModalBtn"
+          type="button"
+          class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-lg transition cursor-pointer"
+          aria-label="Close JSON modal"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 bg-slate-950 text-slate-100 overflow-auto flex-1">
+        <pre id="jsonDatasetPre" class="text-xs leading-relaxed font-mono whitespace-pre"></pre>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+        <span id="jsonCopyFeedback" class="text-xs font-medium text-emerald-700"></span>
+        <div class="flex items-center gap-2 ml-auto">
+          <button
+            id="copyAllJsonBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition cursor-pointer"
+          >
+            <span>Copy Full JSON</span>
+          </button>
+          <button
+            id="closeJsonModalFooterBtn"
+            type="button"
+            class="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-intrusive Toast Notification -->
+  <div
+    id="toastBanner"
+    class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 border border-slate-700 rounded-xl shadow-lg"
+    role="status"
+    aria-live="polite"
+  >
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMessage">Copied to clipboard</span>
+  </div>
+
+  <script>
+    /**
+     * Structured JSON Array of Training Courses
+     * Includes all requested fields:
+     * id, sku, title, short_description, description, tile_icon_url,
+     * skills_tags, keywords, product_category, tdp_category, role_type,
+     * expertise_level, learning_type, program_tags, display_order, external_url
+     */
+    const COURSES_DATA = [
+      {
+        id: "crs-101",
+        sku: "RH124-TDP",
+        title: "Red Hat Enterprise Linux System Administration II",
+        short_description: "Core Linux configuration, storage management, systemd services, and security hardening.",
+        description: "Build practical operational skills to manage enterprise Linux systems across physical, virtual, and cloud environments. Covers LVM storage pools, network teaming, firewalld policies, SELinux contexts, and scheduled automation.",
+        tile_icon_url: "https://placehold.co/96x96/dc2626/ffffff?text=RHEL",
+        skills_tags: ["Linux CLI", "LVM Storage", "SELinux", "Systemd", "Networking"],
+        keywords: ["rhel", "linux", "administration", "systemd", "firewall", "enterprise linux"],
+        product_category: ["RHEL"],
+        tdp_category: ["Enterprise Linux", "Server/Cloud OS"],
+        role_type: ["Delivery", "Support", "Technical Seller"],
+        expertise_level: "Intermediate",
+        learning_type: "Hands-On Learning",
+        program_tags: ["TDP Core Readiness", "RHCSA Track", "Field Enablement"],
+        display_order: 1,
+        external_url: "https://example.com/courses/rh124-tdp-rhel-sysadmin-ii"
+      },
+      {
+        id: "crs-102",
+        sku: "DO180-TDP",
+        title: "OpenShift Container Platform Fundamentals & Architecture",
+        short_description: "Container orchestration, Kubernetes primitives, networking, and cluster deployment.",
+        description: "Understand enterprise container architecture, pods, deployments, routes, RBAC, and operator lifecycles on OpenShift. Designed to align technical sellers, delivery architects, and developers on production cluster patterns.",
+        tile_icon_url: "https://placehold.co/96x96/0f172a/ffffff?text=OCP",
+        skills_tags: ["Containers", "Kubernetes", "OpenShift Routes", "RBAC", "Operators"],
+        keywords: ["openshift", "containers", "kubernetes", "k8s", "pods", "cluster"],
+        product_category: ["OpenShift"],
+        tdp_category: ["Application Platform", "Server/Cloud OS"],
+        role_type: ["Technical Seller", "Delivery", "Developer"],
+        expertise_level: "Intermediate",
+        learning_type: "Formal Learning",
+        program_tags: ["TDP Core Readiness", "Cloud Native Modernization"],
+        display_order: 2,
+        external_url: "https://example.com/courses/do180-tdp-openshift-fundamentals"
+      },
+      {
+        id: "crs-103",
+        sku: "AI260-TDP",
+        title: "Deploying & Tuning Enterprise Generative AI Workloads",
+        short_description: "Model serving, GPU acceleration, RAG pipelines, and fine-tuning workflows.",
+        description: "Learn how to operationalize open-weight and fine-tuned foundation models securely inside enterprise infrastructure. Covers inference serving runtimes, vector retrieval pipelines, model evaluation, and governance.",
+        tile_icon_url: "https://placehold.co/96x96/7c3aed/ffffff?text=RH+AI",
+        skills_tags: ["Model Serving", "RAG Pipelines", "Fine-Tuning", "GPU Scheduling", "MLOps"],
+        keywords: ["ai", "red hat ai", "generative ai", "llm", "rag", "inference", "gpu"],
+        product_category: ["Red Hat AI", "OpenShift"],
+        tdp_category: ["AI Platform", "Application Platform"],
+        role_type: ["Technical Seller", "Delivery", "Developer"],
+        expertise_level: "Advanced",
+        learning_type: "Hands-On Learning",
+        program_tags: ["Enterprise AI Acceleration", "TDP Priority"],
+        display_order: 3,
+        external_url: "https://example.com/courses/ai260-tdp-enterprise-generative-ai"
+      },
+      {
+        id: "crs-104",
+        sku: "RH294-TDP",
+        title: "Automating Infrastructure & Applications with Ansible",
+        short_description: "Playbooks, roles, dynamic inventories, collections, and execution environments.",
+        description: "Master declarative automation to provision, configure, and remediate hybrid cloud infrastructure and middleware. Includes writing reusable roles, vault secret management, and troubleshooting automation workflows.",
+        tile_icon_url: "https://placehold.co/96x96/b91c1c/ffffff?text=ANS",
+        skills_tags: ["Ansible Playbooks", "Roles & Collections", "Ansible Vault", "IaC", "Jinja2"],
+        keywords: ["ansible", "automation", "playbook", "iac", "infrastructure as code"],
+        product_category: ["Ansible"],
+        tdp_category: ["Automation", "Server/Cloud OS"],
+        role_type: ["Delivery", "Developer", "Support"],
+        expertise_level: "Intermediate",
+        learning_type: "Hands-On Learning",
+        program_tags: ["Automation Everywhere", "TDP Core Readiness"],
+        display_order: 4,
+        external_url: "https://example.com/courses/rh294-tdp-automating-with-ansible"
+      },
+      {
+        id: "crs-105",
+        sku: "SLS110-TDP",
+        title: "Positioning Hybrid Cloud & AI Value for Enterprise CXOs",
+        short_description: "Discovery frameworks, TCO/ROI narratives, and competitive differentiation.",
+        description: "Equip account executives and solution specialists with structured discovery questions, executive value propositions, and objection-handling playbooks across modern OS, virtualization, automation, and AI initiatives.",
+        tile_icon_url: "https://placehold.co/96x96/1e3a8a/ffffff?text=SELL",
+        skills_tags: ["Executive Discovery", "Value Messaging", "TCO Modeling", "Competitive Positioning"],
+        keywords: ["sales", "seller", "discovery", "roi", "tco", "value selling", "cxo"],
+        product_category: ["RHEL", "OpenShift", "Red Hat AI", "Ansible"],
+        tdp_category: ["Server/Cloud OS", "Enterprise Linux", "Virtualization", "Application Platform", "AI Platform", "Automation"],
+        role_type: ["Seller"],
+        expertise_level: "Beginner",
+        learning_type: "Formal Learning",
+        program_tags: ["Seller Fast-Start", "TDP Commercial Enablement"],
+        display_order: 5,
+        external_url: "https://example.com/courses/sls110-tdp-cxo-value-positioning"
+      },
+      {
+        id: "crs-106",
+        sku: "VIR310-TDP",
+        title: "Virtualization Migration Workshop: VMs to Modern Platform",
+        short_description: "Live migration planning, storage sizing, network mapping, and VM lifecycle.",
+        description: "Interactive workshop walking architects and delivery engineers through assessment, migration waves, virtual machine networking, live migration cutovers, and operational runbooks for enterprise virtualization.",
+        tile_icon_url: "https://placehold.co/96x96/0369a1/ffffff?text=VIRT",
+        skills_tags: ["VM Migration", "Storage Sizing", "Live Migration", "Cutover Planning"],
+        keywords: ["virtualization", "vm", "migration", "hypervisor", "workshop", "modernization"],
+        product_category: ["OpenShift", "RHEL"],
+        tdp_category: ["Virtualization", "Server/Cloud OS"],
+        role_type: ["Technical Seller", "Delivery", "Support"],
+        expertise_level: "Intermediate",
+        learning_type: "Workshops",
+        program_tags: ["Virtualization Modernization", "Hands-On Workshop Series"],
+        display_order: 6,
+        external_url: "https://example.com/courses/vir310-tdp-virtualization-migration-workshop"
+      },
+      {
+        id: "crs-107",
+        sku: "DEV380-TDP",
+        title: "Cloud-Native Microservices & DevSecOps Pipelines",
+        short_description: "CI/CD automation, signed container supply chains, and GitOps delivery.",
+        description: "Implement end-to-end automated build, security scanning, policy gating, and declarative GitOps rollouts for cloud-native applications and internal developer platforms.",
+        tile_icon_url: "https://placehold.co/96x96/047857/ffffff?text=DEV",
+        skills_tags: ["GitOps", "CI/CD Pipelines", "Supply Chain Security", "Containers"],
+        keywords: ["developer", "devsecops", "gitops", "cicd", "microservices", "containers"],
+        product_category: ["OpenShift", "Ansible"],
+        tdp_category: ["Application Platform", "Automation"],
+        role_type: ["Developer", "Delivery"],
+        expertise_level: "Advanced",
+        learning_type: "Hands-On Learning",
+        program_tags: ["Developer Velocity", "Cloud Native Modernization"],
+        display_order: 7,
+        external_url: "https://example.com/courses/dev380-tdp-devsecops-pipelines"
+      },
+      {
+        id: "crs-108",
+        sku: "SUP410-TDP",
+        title: "Advanced Kernel Diagnostics, Sosreport & Crash Analysis",
+        short_description: "System hang troubleshooting, kernel logs, performance profiling, and RCA.",
+        description: "Deep-dive diagnostic methodology for support engineers and senior administrators investigating high-severity incidents, memory pressure, I/O bottlenecks, and kernel crash dumps.",
+        tile_icon_url: null,
+        skills_tags: ["Sosreport", "Kernel Tuning", "Performance Profiling", "Root Cause Analysis"],
+        keywords: ["support", "troubleshooting", "kernel", "diagnostics", "rca", "performance"],
+        product_category: ["RHEL"],
+        tdp_category: ["Enterprise Linux", "Server/Cloud OS"],
+        role_type: ["Support", "Delivery"],
+        expertise_level: "Expert",
+        learning_type: "Formal Learning",
+        program_tags: ["Escalation Mastery", "TDP Technical Depth"],
+        display_order: 8,
+        external_url: "https://example.com/courses/sup410-tdp-kernel-diagnostics"
+      },
+      {
+        id: "crs-109",
+        sku: "TSL225-TDP",
+        title: "Technical Discovery & Architecture Sizing Workshop",
+        short_description: "Workload profiling, reference architectures, and PoC success criteria.",
+        description: "Collaborative technical workshop for solutions architects and technical sellers to translate customer requirements into validated reference topologies, capacity estimates, and proof-of-value plans.",
+        tile_icon_url: "https://placehold.co/96x96/4338ca/ffffff?text=ARCH",
+        skills_tags: ["Solution Architecture", "Capacity Sizing", "Technical Discovery", "PoC Design"],
+        keywords: ["technical seller", "architecture", "sizing", "discovery", "workshop", "poc"],
+        product_category: ["OpenShift", "Red Hat AI", "Ansible"],
+        tdp_category: ["Application Platform", "AI Platform", "Automation"],
+        role_type: ["Technical Seller", "Delivery"],
+        expertise_level: "Intermediate",
+        learning_type: "Workshops",
+        program_tags: ["Solution Architecture Guild", "TDP Commercial Enablement"],
+        display_order: 9,
+        external_url: "https://example.com/courses/tsl225-tdp-architecture-sizing-workshop"
+      },
+      {
+        id: "crs-110",
+        sku: "ANS350-TDP",
+        title: "Enterprise Automation Platform Governance & Event-Driven Ops",
+        short_description: "RBAC controls, execution nodes, compliance auditing, and event-driven triggers.",
+        description: "Scale automation across business units with centralized governance, credential management, workflow templates, audit reporting, and automated remediation triggered by observability events.",
+        tile_icon_url: "https://placehold.co/96x96/991b1b/ffffff?text=EDA",
+        skills_tags: ["Event-Driven Ansible", "Automation Governance", "RBAC & Auditing", "Workflows"],
+        keywords: ["ansible", "event driven", "governance", "compliance", "automation platform"],
+        product_category: ["Ansible"],
+        tdp_category: ["Automation"],
+        role_type: ["Delivery", "Support", "Technical Seller"],
+        expertise_level: "Advanced",
+        learning_type: "Formal Learning",
+        program_tags: ["Automation Everywhere", "Enterprise Governance"],
+        display_order: 10,
+        external_url: "https://example.com/courses/ans350-tdp-automation-governance-eda"
+      },
+      {
+        id: "crs-111",
+        sku: "AIF105-TDP",
+        title: "Foundations of Enterprise AI Platforms for Sellers & Architects",
+        short_description: "AI lifecycle overview, data readiness, model governance, and use-case mapping.",
+        description: "Clear, structured introduction to how enterprises deploy trustworthy AI from experimentation to production, covering data pipelines, model lifecycle management, and high-impact business use cases.",
+        tile_icon_url: "https://placehold.co/96x96/6d28d9/ffffff?text=AI+101",
+        skills_tags: ["AI Lifecycle", "Use-Case Mapping", "AI Governance", "Data Readiness"],
+        keywords: ["ai", "artificial intelligence", "foundations", "governance", "seller", "red hat ai"],
+        product_category: ["Red Hat AI"],
+        tdp_category: ["AI Platform"],
+        role_type: ["Seller", "Technical Seller"],
+        expertise_level: "Beginner",
+        learning_type: "Formal Learning",
+        program_tags: ["Enterprise AI Acceleration", "Seller Fast-Start"],
+        display_order: 11,
+        external_url: "https://example.com/courses/aif105-tdp-enterprise-ai-foundations"
+      },
+      {
+        id: "crs-112",
+        sku: "RHL340-TDP",
+        title: "Edge Fleet Management & Immutable OS Lab Workshop",
+        short_description: "Bootable images, fleet rollouts, remote observability, and disconnected edge.",
+        description: "Hands-on lab workshop building reproducible OS images, managing distributed edge fleets, verifying atomic updates, and operating resilient workloads in bandwidth-constrained environments.",
+        tile_icon_url: "https://placehold.co/96x96/b45309/ffffff?text=EDGE",
+        skills_tags: ["Immutable OS", "Edge Fleet Ops", "Image Builder", "Remote Telemetry"],
+        keywords: ["edge", "rhel", "immutable", "fleet", "workshop", "server/cloud os"],
+        product_category: ["RHEL", "Ansible"],
+        tdp_category: ["Server/Cloud OS", "Enterprise Linux", "Automation"],
+        role_type: ["Developer", "Delivery", "Support"],
+        expertise_level: "Advanced",
+        learning_type: "Workshops",
+        program_tags: ["Edge Innovation Lab", "Hands-On Workshop Series"],
+        display_order: 12,
+        external_url: "https://example.com/courses/rhl340-tdp-edge-fleet-immutable-os"
+      }
+    ];
+
+    /**
+     * Filter Definitions matching all requested filter dimensions
+     */
+    const ALL_SKILLS_TAGS = Array.from(
+      new Set(
+        COURSES_DATA.flatMap((course) => toArray(course.skills_tags))
+          .map((tag) => String(tag ?? "").trim())
+          .filter(Boolean)
+      )
+    ).sort((a, b) => a.localeCompare(b));
+
+    const FILTER_DEFINITIONS = [
+      {
+        key: "product_category",
+        label: "Product Category",
+        options: ["RHEL", "OpenShift", "Red Hat AI", "Ansible"]
+      },
+      {
+        key: "tdp_category",
+        label: "TDP Category",
+        options: [
+          "Server/Cloud OS",
+          "Enterprise Linux",
+          "Virtualization",
+          "Application Platform",
+          "AI Platform",
+          "Automation"
+        ]
+      },
+      {
+        key: "role_type",
+        label: "Role Type",
+        options: ["Seller", "Technical Seller", "Delivery", "Developer", "Support"]
+      },
+      {
+        key: "expertise_level",
+        label: "Expertise Level",
+        options: ["Beginner", "Intermediate", "Advanced", "Expert"]
+      },
+      {
+        key: "learning_type",
+        label: "Learning Type",
+        options: ["Formal Learning", "Hands-On Learning", "Workshops"]
+      },
+      {
+        key: "skills_tags",
+        label: "Skills Tags",
+        options: ALL_SKILLS_TAGS
+      }
+    ];
+
+    const EXPERTISE_RANK = {
+      "Beginner": 1,
+      "Intermediate": 2,
+      "Advanced": 3,
+      "Expert": 4
+    };
+
+    /**
+     * Application State
+     */
+    const state = {
+      searchQuery: "",
+      filters: {
+        product_category: [],
+        tdp_category: [],
+        role_type: [],
+        expertise_level: [],
+        learning_type: [],
+        skills_tags: []
+      },
+      sortBy: "display_order",
+      viewMode: "tile", // "tile" | "list"
+      tileDetailMode: "title_only", // "full" | "compact" (SKU + title + short_description) | "title_only" (SKU + title only)
+      selectedCourseId: null
+    };
+
+    /**
+     * DOM References
+     */
+    const dom = {
+      filterGroupsContainer: document.getElementById("filterGroupsContainer"),
+      searchInput: document.getElementById("catalogSearchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      sortSelect: document.getElementById("sortSelect"),
+      tileViewBtn: document.getElementById("tileViewBtn"),
+      listViewBtn: document.getElementById("listViewBtn"),
+      tileDensityBar: document.getElementById("tileDensityBar"),
+      tileTitleOnlyBtn: document.getElementById("tileTitleOnlyBtn"),
+      tileCompactBtn: document.getElementById("tileCompactBtn"),
+      tileFullBtn: document.getElementById("tileFullBtn"),
+      resultsSummary: document.getElementById("resultsSummary"),
+      activeFilterBadge: document.getElementById("activeFilterBadge"),
+      sidebarClearBtn: document.getElementById("sidebarClearBtn"),
+      activeChipsContainer: document.getElementById("activeChipsContainer"),
+      coursesContainer: document.getElementById("coursesContainer"),
+      emptyState: document.getElementById("emptyState"),
+      emptyResetBtn: document.getElementById("emptyResetBtn"),
+
+      // Course detail modal
+      courseDetailModal: document.getElementById("courseDetailModal"),
+      detailModalTitle: document.getElementById("detailModalTitle"),
+      detailModalSku: document.getElementById("detailModalSku"),
+      detailModalOrder: document.getElementById("detailModalOrder"),
+      detailModalFormat: document.getElementById("detailModalFormat"),
+      detailModalIcon: document.getElementById("detailModalIcon"),
+      detailModalBody: document.getElementById("detailModalBody"),
+      closeDetailModalBtn: document.getElementById("closeDetailModalBtn"),
+
+      // JSON modal
+      openJsonModalBtn: document.getElementById("openJsonModalBtn"),
+      jsonDatasetModal: document.getElementById("jsonDatasetModal"),
+      jsonDatasetPre: document.getElementById("jsonDatasetPre"),
+      closeJsonModalBtn: document.getElementById("closeJsonModalBtn"),
+      closeJsonModalFooterBtn: document.getElementById("closeJsonModalFooterBtn"),
+      copyAllJsonBtn: document.getElementById("copyAllJsonBtn"),
+      jsonCopyFeedback: document.getElementById("jsonCopyFeedback"),
+
+      // Toast
+      toastBanner: document.getElementById("toastBanner"),
+      toastMessage: document.getElementById("toastMessage")
+    };
+
+    /**
+     * Safely escape HTML to prevent XSS
+     */
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    /**
+     * Validate and sanitize external launch URLs (only allow http/https)
+     */
+    function getSafeExternalUrl(url) {
+      const trimmed = String(url ?? "").trim();
+      if (!trimmed) return null;
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+          return parsed.href;
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /**
+     * Helper to normalize array or string values on a course field
+     */
+    function toArray(val) {
+      if (Array.isArray(val)) return val;
+      if (val === null || val === undefined || val === "") return [];
+      return [val];
+    }
+
+    /**
+     * Show brief toast notification
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      dom.toastMessage.textContent = message;
+      dom.toastBanner.classList.remove("hidden");
+      dom.toastBanner.classList.add("flex");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toastBanner.classList.add("hidden");
+        dom.toastBanner.classList.remove("flex");
+      }, 2400);
+    }
+
+    /**
+     * Copy text to clipboard with fallback support inside sandboxed iframes
+     */
+    function copyToClipboard(text, successMsg) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg),
+            () => fallbackCopy(text, successMsg)
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      } catch (err) {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showToast(successMsg);
+      } catch (e) {
+        showToast("Unable to copy automatically; select text manually.");
+      }
+    }
+
+    /**
+     * Render Guided Filter Sidebar Groups (200px left column)
+     */
+    function renderFilterSidebar() {
+      dom.filterGroupsContainer.innerHTML = FILTER_DEFINITIONS.map((group) => {
+        const selectedForGroup = state.filters[group.key] || [];
+        const optionsHtml = group.options
+          .map((opt) => {
+            const isChecked = selectedForGroup.includes(opt);
+            const matchCount = countMatchingCoursesForOption(group.key, opt);
+            const inputId = `filter-${group.key}-${opt.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+            return `
+              <label
+                for="${inputId}"
+                class="flex items-center justify-between gap-1.5 py-1 px-1.5 rounded-md cursor-pointer transition ${
+                  isChecked
+                    ? "bg-red-50 text-red-900 font-semibold"
+                    : "text-slate-700 hover:bg-slate-200/60"
+                }"
+              >
+                <span class="flex items-center gap-1.5 min-w-0">
+                  <input
+                    id="${inputId}"
+                    type="checkbox"
+                    data-filter-key="${escapeHtml(group.key)}"
+                    data-filter-value="${escapeHtml(opt)}"
+                    ${isChecked ? "checked" : ""}
+                    class="w-3.5 h-3.5 rounded border-slate-300 text-red-600 focus:ring-red-500 shrink-0 cursor-pointer"
+                  />
+                  <span class="truncate text-[11px] leading-tight">${escapeHtml(opt)}</span>
+                </span>
+                <span class="text-[10px] font-medium px-1.5 py-0.2 rounded-full shrink-0 ${
+                  matchCount > 0 ? "bg-slate-200/80 text-slate-700" : "bg-slate-100 text-slate-400"
+                }">${matchCount}</span>
+              </label>
+            `;
+          })
+          .join("");
+
+        return `
+          <fieldset class="border-t border-slate-200/80 pt-2.5 first:border-t-0 first:pt-0">
+            <legend class="text-[11px] font-bold uppercase tracking-wide text-slate-700 mb-1.5 px-0.5">
+              ${escapeHtml(group.label)}
+            </legend>
+            <div class="flex flex-col gap-0.5 max-h-44 overflow-y-auto filter-scroll pr-0.5">
+              ${optionsHtml}
+            </div>
+          </fieldset>
+        `;
+      }).join("");
+
+      // Attach checkbox event listeners
+      dom.filterGroupsContainer.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const key = e.target.getAttribute("data-filter-key");
+          const val = e.target.getAttribute("data-filter-value");
+          toggleFilterValue(key, val);
+        });
+      });
+    }
+
+    /**
+     * Count how many courses match current search + other active filters + this option
+     */
+    function countMatchingCoursesForOption(targetKey, optionValue) {
+      return COURSES_DATA.filter((course) => {
+        if (!matchesSearch(course, state.searchQuery)) return false;
+
+        // Check all active filters except targetKey
+        for (const [key, selectedValues] of Object.entries(state.filters)) {
+          if (key === targetKey) continue;
+          if (selectedValues.length > 0 && !matchesFilterDimension(course, key, selectedValues)) {
+            return false;
+          }
+        }
+
+        // Check if course has optionValue for targetKey
+        return matchesFilterDimension(course, targetKey, [optionValue]);
+      }).length;
+    }
+
+    /**
+     * Check if a course matches a single filter dimension with selected values (OR within group, AND across groups)
+     */
+    function matchesFilterDimension(course, key, selectedValues) {
+      if (!selectedValues || selectedValues.length === 0) return true;
+      if (key === "external_url_status") {
+        const hasValidUrl = Boolean(getSafeExternalUrl(course.external_url));
+        return selectedValues.some((sel) =>
+          sel === "Has Launch URL" ? hasValidUrl : !hasValidUrl
+        );
+      }
+      const courseValues = toArray(course[key]);
+      return selectedValues.some((sel) => courseValues.includes(sel));
+    }
+
+    /**
+     * Check if a course matches the top search bar query
+     */
+    function matchesSearch(course, rawQuery) {
+      const q = (rawQuery || "").trim().toLowerCase();
+      if (!q) return true;
+
+      const searchableParts = [
+        course.id,
+        course.sku,
+        course.title,
+        course.short_description,
+        course.description,
+        course.expertise_level,
+        course.learning_type,
+        course.external_url,
+        ...toArray(course.skills_tags),
+        ...toArray(course.keywords),
+        ...toArray(course.program_tags),
+        ...toArray(course.product_category),
+        ...toArray(course.tdp_category),
+        ...toArray(course.role_type)
+      ];
+
+      return searchableParts.some((part) => String(part ?? "").toLowerCase().includes(q));
+    }
+
+    /**
+     * Get filtered and sorted courses
+     */
+    function getFilteredAndSortedCourses() {
+      const filtered = COURSES_DATA.filter((course) => {
+        if (!matchesSearch(course, state.searchQuery)) return false;
+        for (const [key, selectedValues] of Object.entries(state.filters)) {
+          if (!matchesFilterDimension(course, key, selectedValues)) return false;
+        }
+        return true;
+      });
+
+      const sorted = [...filtered];
+      switch (state.sortBy) {
+        case "title_asc":
+          sorted.sort((a, b) => a.title.localeCompare(b.title));
+          break;
+        case "title_desc":
+          sorted.sort((a, b) => b.title.localeCompare(a.title));
+          break;
+        case "expertise_asc":
+          sorted.sort((a, b) => {
+            const rankA = EXPERTISE_RANK[a.expertise_level] ?? 99;
+            const rankB = EXPERTISE_RANK[b.expertise_level] ?? 99;
+            return rankA - rankB || a.display_order - b.display_order;
+          });
+          break;
+        case "display_order":
+        default:
+          sorted.sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999));
+          break;
+      }
+
+      return sorted;
+    }
+
+    /**
+     * Toggle a filter value in state
+     */
+    function toggleFilterValue(key, value) {
+      const arr = state.filters[key] || [];
+      const idx = arr.indexOf(value);
+      if (idx >= 0) {
+        arr.splice(idx, 1);
+      } else {
+        arr.push(value);
+      }
+      state.filters[key] = arr;
+      renderAll();
+    }
+
+    /**
+     * Clear all active filters and search
+     */
+    function clearAllFiltersAndSearch() {
+      state.searchQuery = "";
+      dom.searchInput.value = "";
+      dom.clearSearchBtn.classList.add("hidden");
+      syncSearchUrlParam();
+      for (const key of Object.keys(state.filters)) {
+        state.filters[key] = [];
+      }
+      renderAll();
+    }
+
+    /**
+     * Read initial search query from URL query parameters (?q=, ?search=, or ?query=)
+     */
+    function applyInitialSearchFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramKeys = ["q", "search", "query"];
+        let initialQuery = "";
+        for (const key of paramKeys) {
+          const val = params.get(key);
+          if (val !== null && String(val).trim() !== "") {
+            initialQuery = String(val);
+            break;
+          }
+        }
+        if (initialQuery) {
+          state.searchQuery = initialQuery;
+          if (dom.searchInput) {
+            dom.searchInput.value = initialQuery;
+          }
+          if (dom.clearSearchBtn) {
+            dom.clearSearchBtn.classList.remove("hidden");
+          }
+        }
+      } catch (e) {
+        // Ignore malformed URLSearchParams errors
+      }
+    }
+
+    /**
+     * Sync current searchQuery to the `q` URL query parameter without reloading
+     */
+    function syncSearchUrlParam() {
+      try {
+        const url = new URL(window.location.href);
+        const trimmed = (state.searchQuery || "").trim();
+        if (trimmed) {
+          url.searchParams.set("q", state.searchQuery);
+        } else {
+          url.searchParams.delete("q");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {
+        // Ignore history restrictions in sandboxed environments
+      }
+    }
+
+    /**
+     * Render Active Filter Chips & Badge
+     */
+    function renderActiveFiltersBar() {
+      const chips = [];
+
+      if (state.searchQuery.trim()) {
+        chips.push({
+          label: `Search: "${state.searchQuery.trim()}"`,
+          onRemove: () => {
+            state.searchQuery = "";
+            dom.searchInput.value = "";
+            dom.clearSearchBtn.classList.add("hidden");
+            syncSearchUrlParam();
+            renderAll();
+          }
+        });
+      }
+
+      for (const def of FILTER_DEFINITIONS) {
+        const selected = state.filters[def.key] || [];
+        for (const val of selected) {
+          chips.push({
+            label: `${def.label}: ${val}`,
+            onRemove: () => toggleFilterValue(def.key, val)
+          });
+        }
+      }
+
+      const totalFilterCount = Object.values(state.filters).reduce((sum, arr) => sum + arr.length, 0);
+      const hasAnyActive = chips.length > 0;
+
+      if (totalFilterCount > 0) {
+        dom.activeFilterBadge.textContent = String(totalFilterCount);
+        dom.activeFilterBadge.classList.remove("hidden");
+      } else {
+        dom.activeFilterBadge.classList.add("hidden");
+      }
+
+      dom.sidebarClearBtn.disabled = !hasAnyActive;
+
+      if (!hasAnyActive) {
+        dom.activeChipsContainer.classList.add("hidden");
+        dom.activeChipsContainer.innerHTML = "";
+        return;
+      }
+
+      dom.activeChipsContainer.classList.remove("hidden");
+      dom.activeChipsContainer.classList.add("flex");
+      dom.activeChipsContainer.innerHTML = chips
+        .map(
+          (chip, i) => `
+          <span class="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200 rounded-full">
+            <span>${escapeHtml(chip.label)}</span>
+            <button
+              type="button"
+              data-chip-index="${i}"
+              class="w-4 h-4 rounded-full hover:bg-slate-300/80 flex items-center justify-center text-slate-600 cursor-pointer"
+              aria-label="Remove ${escapeHtml(chip.label)}"
+            >
+              &times;
+            </button>
+          </span>
+        `
+        )
+        .join("");
+
+      dom.activeChipsContainer.querySelectorAll("button[data-chip-index]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-chip-index"));
+          if (chips[idx] && typeof chips[idx].onRemove === "function") {
+            chips[idx].onRemove();
+          }
+        });
+      });
+    }
+
+    /**
+     * Render Course Icon or Fallback Badge
+     */
+    function renderCourseIcon(course, sizeClass = "w-10 h-10") {
+      if (course.tile_icon_url) {
+        const fallbackText = encodeURIComponent(toArray(course.product_category)[0] || "CRS");
+        const fallbackUrl = `https://placehold.co/96x96/e2e8f0/0f172a?text=${fallbackText}`;
+        return `
+          <img
+            src="${escapeHtml(course.tile_icon_url)}"
+            alt="${escapeHtml(course.title)} icon"
+            onerror="this.onerror=null;this.src='${fallbackUrl}';"
+            class="${sizeClass} rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100"
+          />
+        `;
+      }
+      const initial = (toArray(course.product_category)[0] || course.sku || "C").slice(0, 3).toUpperCase();
+      return `
+        <div class="${sizeClass} rounded-lg bg-slate-900 text-white font-bold text-[10px] flex items-center justify-center shrink-0 tracking-tight">
+          ${escapeHtml(initial)}
+        </div>
+      `;
+    }
+
+    /**
+     * Render a 64x64px placeholder dummy icon to the left of a tile's title
+     */
+    function renderTileTitleDummyIcon(course) {
+      return `
+        <div
+          aria-hidden="true"
+          title="Placeholder icon (${escapeHtml(course.sku)})"
+          class="w-16 h-16 rounded-xl bg-slate-100 border border-dashed border-slate-300 text-slate-500 flex items-center justify-center shrink-0"
+        >
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+      `;
+    }
+
+    /**
+     * Render a "Launch Course" link or unavailable badge for a course
+     */
+    function renderLaunchCourseAction(course, compact = false) {
+      const safeUrl = getSafeExternalUrl(course.external_url);
+      if (!safeUrl) {
+        return `<span class="text-[11px] font-medium text-slate-400">No Launch URL</span>`;
+      }
+      const sizeClasses = compact
+        ? "px-2.5 py-1 text-[11px]"
+        : "px-3 py-1.5 text-xs";
+      return `
+        <a
+          href="${escapeHtml(safeUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 ${sizeClasses} font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg shadow-2xs transition whitespace-nowrap"
+          title="Launch course at ${escapeHtml(safeUrl)}"
+        >
+          <span>Launch Course</span>
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      `;
+    }
+
+    /**
+     * Render Courses in Tile View or List View
+     */
+    function renderCourses(courses) {
+      const totalAll = COURSES_DATA.length;
+      dom.resultsSummary.innerHTML = `
+        Showing <span class="font-bold text-slate-900">${courses.length}</span> of
+        <span class="font-bold text-slate-900">${totalAll}</span> courses
+      `;
+
+      if (courses.length === 0) {
+        dom.coursesContainer.innerHTML = "";
+        dom.coursesContainer.classList.add("hidden");
+        dom.emptyState.classList.remove("hidden");
+        dom.emptyState.classList.add("flex");
+        return;
+      }
+
+      dom.emptyState.classList.add("hidden");
+      dom.emptyState.classList.remove("flex");
+      dom.coursesContainer.classList.remove("hidden");
+
+      if (state.viewMode === "list") {
+        dom.coursesContainer.className = "flex flex-col gap-2.5";
+        dom.coursesContainer.innerHTML = courses
+          .map((course) => {
+            const products = toArray(course.product_category).join(", ");
+            const tdps = toArray(course.tdp_category).join(", ");
+            const roles = toArray(course.role_type).join(", ");
+            const skillsHtml = toArray(course.skills_tags)
+              .slice(0, 4)
+              .map(
+                (tag) =>
+                  `<span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded">${escapeHtml(tag)}</span>`
+              )
+              .join("");
+
+            return `
+              <article
+                class="group p-3.5 bg-white hover:bg-slate-50/90 border border-slate-200 hover:border-slate-300 rounded-xl transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div class="flex items-start gap-3 min-w-0">
+                  ${renderTileTitleDummyIcon(course)}
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span class="font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(course.sku)}</span>
+                      <span class="font-semibold text-red-700 bg-red-50 border border-red-200/80 px-1.5 py-0.5 rounded">${escapeHtml(course.learning_type)}</span>
+                      <span class="font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(course.expertise_level)}</span>
+                    </div>
+                    <h3 class="mt-1 text-sm font-bold text-slate-900 group-hover:text-red-700 transition leading-snug">
+                      ${escapeHtml(course.title)}
+                    </h3>
+                    <p class="mt-0.5 text-xs text-slate-600 line-clamp-2">
+                      ${escapeHtml(course.short_description)}
+                    </p>
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                      <span><strong class="text-slate-700">Product:</strong> ${escapeHtml(products)}</span>
+                      <span>&bull;</span>
+                      <span><strong class="text-slate-700">TDP:</strong> ${escapeHtml(tdps)}</span>
+                      <span>&bull;</span>
+                      <span><strong class="text-slate-700">Roles:</strong> ${escapeHtml(roles)}</span>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-1">
+                      ${skillsHtml}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex sm:flex-col items-end justify-between sm:justify-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                  ${renderLaunchCourseAction(course, false)}
+                  <button
+                    type="button"
+                    data-open-course="${escapeHtml(course.id)}"
+                    class="px-3 py-1.5 text-xs font-semibold text-slate-800 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition cursor-pointer whitespace-nowrap"
+                  >
+                    View Details
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      } else {
+        // Tile View (grid inside the 800px right column)
+        const isCompactTile = state.tileDetailMode === "compact";
+        const isTitleOnlyTile = state.tileDetailMode === "title_only";
+        const isTwoColumnTile = isTitleOnlyTile;
+        const floatingTopRightPillsHtml = (course) => {
+          const safeUrl = getSafeExternalUrl(course.external_url);
+          const launchPillHtml = safeUrl
+            ? `
+              <a
+                href="${escapeHtml(safeUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Launch ${escapeHtml(course.title)}"
+                title="Launch course at ${escapeHtml(safeUrl)}"
+                class="inline-flex items-center justify-center h-[19px] px-1.5 text-white bg-red-600 hover:bg-red-700 shadow-2xs rounded-full transition"
+              >
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            `
+            : "";
+
+          return `
+            <div class="absolute top-4 right-4 z-10 flex items-center gap-1.5">
+              <span
+                role="button"
+                tabindex="0"
+                data-open-course="${escapeHtml(course.id)}"
+                class="inline-flex items-center h-[19px] px-2 text-[10px] leading-none font-semibold text-slate-700 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 rounded-full transition cursor-pointer"
+              >
+                Details
+              </span>
+              ${launchPillHtml}
+            </div>
+          `;
+        };
+        dom.coursesContainer.className = isTwoColumnTile
+          ? "grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+          : "grid grid-cols-1 gap-3.5";
+        dom.coursesContainer.innerHTML = courses
+          .map((course) => {
+            if (isCompactTile || isTitleOnlyTile) {
+              return `
+                <article
+                  data-tile-course="${escapeHtml(course.id)}"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Open details for ${escapeHtml(course.title)}"
+                  class="relative group bg-white hover:bg-slate-50/70 border border-slate-200 hover:border-slate-300 rounded-xl p-4 flex flex-col justify-between gap-2.5 transition shadow-2xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-600/25 overflow-hidden"
+                >
+                  ${floatingTopRightPillsHtml(course)}
+                  <div class="w-full min-w-0">
+                    <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 pr-20">
+                      <span class="font-mono bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded">${escapeHtml(course.sku)}</span>
+                    </div>
+                    <div class="mt-2.5 flex items-start gap-3 w-full min-w-0">
+                      ${renderTileTitleDummyIcon(course)}
+                      <div class="min-w-0 flex-1">
+                        <h3 class="w-full min-w-0 text-sm font-bold text-slate-900 group-hover:text-red-700 transition leading-snug break-words">
+                          ${escapeHtml(course.title)}
+                        </h3>
+                        ${
+                          isCompactTile
+                            ? `<p class="mt-1 min-w-0 text-xs text-slate-600 leading-relaxed break-words">
+                                ${escapeHtml(course.short_description)}
+                              </p>`
+                            : ""
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }
+
+            const products = toArray(course.product_category);
+            const skillsHtml = toArray(course.skills_tags)
+              .slice(0, 3)
+              .map(
+                (tag) =>
+                  `<span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded-md">${escapeHtml(tag)}</span>`
+              )
+              .join("");
+
+            return `
+              <article
+                data-tile-course="${escapeHtml(course.id)}"
+                role="button"
+                tabindex="0"
+                aria-label="Open details for ${escapeHtml(course.title)}"
+                class="relative group bg-white hover:bg-slate-50/50 border border-slate-200 hover:border-slate-300 rounded-xl p-4 flex flex-col justify-between gap-3 transition shadow-2xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-600/25 overflow-hidden"
+              >
+                ${floatingTopRightPillsHtml(course)}
+                <div class="w-full min-w-0">
+                  <div class="flex items-start justify-between gap-2.5 pr-20">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 font-semibold text-slate-500">
+                        <span class="text-xs font-mono bg-slate-100 text-slate-800 px-2 py-0.5 rounded">${escapeHtml(course.sku)}</span>
+                      </div>
+                    </div>
+                    <span class="inline-flex items-center h-[19px] text-[10px] leading-none font-semibold px-2 rounded-full bg-slate-100 text-slate-700 shrink-0">
+                      ${escapeHtml(course.expertise_level)}
+                    </span>
+                  </div>
+
+                  <div class="mt-2.5 flex items-start gap-3 w-full min-w-0">
+                    ${renderTileTitleDummyIcon(course)}
+                    <div class="min-w-0 flex-1 overflow-hidden">
+                      <h3 class="w-full min-w-0 text-sm font-bold text-slate-900 group-hover:text-red-700 transition leading-snug break-words">
+                        ${escapeHtml(course.title)}
+                      </h3>
+                      <div class="mt-1.5 flex flex-wrap gap-1">
+                        ${products
+                          .map(
+                            (p) =>
+                              `<span class="text-[10px] font-bold text-red-700 bg-red-50 px-1.5 py-0.2 rounded">${escapeHtml(p)}</span>`
+                          )
+                          .join("")}
+                      </div>
+                      <p class="mt-1 text-xs text-slate-600 leading-relaxed break-words">
+                        ${escapeHtml(course.short_description)}
+                      </p>
+
+                      <div class="mt-2.5 space-y-1 text-[11px] text-slate-500">
+                        <div class="truncate">
+                          <span class="font-semibold text-slate-700">TDP:</span> ${escapeHtml(toArray(course.tdp_category).join(", "))}
+                        </div>
+                        <div class="truncate">
+                          <span class="font-semibold text-slate-700">Roles:</span> ${escapeHtml(toArray(course.role_type).join(", "))}
+                        </div>
+                        <div class="truncate">
+                          <span class="font-semibold text-slate-700">Learning Type:</span> ${escapeHtml(course.learning_type)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-start gap-3">
+                    <div class="w-16 shrink-0" aria-hidden="true"></div>
+                    <div class="flex flex-wrap gap-1 min-w-0 flex-1">
+                      ${skillsHtml}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      // Bind "Details" triggers and whole-tile clicks (ignoring external launch links)
+      dom.coursesContainer.querySelectorAll("[data-open-course]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const courseId = el.getAttribute("data-open-course");
+          openCourseDetailModal(courseId);
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            const courseId = el.getAttribute("data-open-course");
+            openCourseDetailModal(courseId);
+          }
+        });
+      });
+
+      dom.coursesContainer.querySelectorAll("article[data-tile-course]").forEach((tile) => {
+        tile.addEventListener("click", (e) => {
+          if (e.target.closest("a[href]")) return;
+          const courseId = tile.getAttribute("data-tile-course");
+          openCourseDetailModal(courseId);
+        });
+        tile.addEventListener("keydown", (e) => {
+          if (e.target !== tile) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            const courseId = tile.getAttribute("data-tile-course");
+            openCourseDetailModal(courseId);
+          }
+        });
+      });
+    }
+
+    /**
+     * Open Course Detail Modal
+     */
+    function openCourseDetailModal(courseId) {
+      const course = COURSES_DATA.find((c) => c.id === courseId);
+      if (!course) return;
+
+      state.selectedCourseId = course.id;
+      if (dom.detailModalTitle) dom.detailModalTitle.textContent = course.title;
+      if (dom.detailModalSku) dom.detailModalSku.textContent = `SKU: ${course.sku}`;
+      if (dom.detailModalOrder) {
+        dom.detailModalOrder.textContent = "";
+        dom.detailModalOrder.classList.add("hidden");
+      }
+      if (dom.detailModalFormat) dom.detailModalFormat.textContent = course.learning_type;
+      if (dom.detailModalIcon) dom.detailModalIcon.innerHTML = renderCourseIcon(course, "w-11 h-11");
+
+      const badgeList = (items, colorClass = "bg-slate-100 text-slate-800") =>
+        toArray(items)
+          .map((item) => `<span class="px-2 py-0.5 text-xs font-medium rounded-md ${colorClass}">${escapeHtml(item)}</span>`)
+          .join("");
+
+      const safeUrl = getSafeExternalUrl(course.external_url);
+      const launchUrlHtml = safeUrl
+        ? `
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">External Launch URL</h3>
+            <a
+              href="${escapeHtml(safeUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-xs font-mono text-red-700 hover:underline break-all"
+            >
+              ${escapeHtml(safeUrl)}
+            </a>
+          </div>
+        `
+        : "";
+
+      dom.detailModalBody.innerHTML = `
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Course Overview</h3>
+          <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(course.description)}</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Product Category</span>
+            <div class="mt-1 flex flex-wrap gap-1">${badgeList(course.product_category, "bg-red-50 text-red-700 border border-red-200")}</div>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">TDP Category</span>
+            <div class="mt-1 flex flex-wrap gap-1">${badgeList(course.tdp_category)}</div>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Role Type</span>
+            <div class="mt-1 flex flex-wrap gap-1">${badgeList(course.role_type)}</div>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Expertise &amp; Learning Type</span>
+            <div class="mt-1 flex flex-wrap gap-1">
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-800 text-white">${escapeHtml(course.expertise_level)}</span>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-200 text-slate-800">${escapeHtml(course.learning_type)}</span>
+            </div>
+          </div>
+        </div>
+
+        ${launchUrlHtml}
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Skills Tags</h3>
+          <div class="flex flex-wrap gap-1.5">${badgeList(course.skills_tags, "bg-emerald-50 text-emerald-800 border border-emerald-200")}</div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Program Tags</h3>
+          <div class="flex flex-wrap gap-1.5">${badgeList(course.program_tags, "bg-indigo-50 text-indigo-800 border border-indigo-200")}</div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Search Keywords</h3>
+          <div class="flex flex-wrap gap-1.5">${badgeList(course.keywords, "bg-slate-100 text-slate-600")}</div>
+        </div>
+      `;
+
+      dom.courseDetailModal.classList.remove("hidden");
+      dom.courseDetailModal.classList.add("flex");
+    }
+
+    function closeCourseDetailModal() {
+      dom.courseDetailModal.classList.add("hidden");
+      dom.courseDetailModal.classList.remove("flex");
+      state.selectedCourseId = null;
+    }
+
+    /**
+     * Open & Close Raw JSON Dataset Modal
+     */
+    function openJsonModal() {
+      dom.jsonDatasetPre.textContent = JSON.stringify(COURSES_DATA, null, 2);
+      dom.jsonCopyFeedback.textContent = "";
+      dom.jsonDatasetModal.classList.remove("hidden");
+      dom.jsonDatasetModal.classList.add("flex");
+    }
+
+    function closeJsonModal() {
+      dom.jsonDatasetModal.classList.add("hidden");
+      dom.jsonDatasetModal.classList.remove("flex");
+    }
+
+    /**
+     * Update Tile / List Toggle Button Styles
+     */
+    function syncViewToggleButtons() {
+      const isTile = state.viewMode === "tile";
+      dom.tileViewBtn.setAttribute("aria-pressed", String(isTile));
+      dom.listViewBtn.setAttribute("aria-pressed", String(!isTile));
+
+      if (isTile) {
+        dom.tileViewBtn.className =
+          "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer";
+        dom.listViewBtn.className =
+          "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        dom.listViewBtn.className =
+          "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer";
+        dom.tileViewBtn.className =
+          "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      }
+
+      if (dom.tileDensityBar) {
+        dom.tileDensityBar.classList.toggle("hidden", !isTile);
+        dom.tileDensityBar.classList.toggle("flex", isTile);
+      }
+
+      const isCompact = state.tileDetailMode === "compact";
+      const isTitleOnly = state.tileDetailMode === "title_only";
+      const isFull = !isCompact && !isTitleOnly;
+      const activeBtnClass = "px-2.5 py-1 text-[11px] font-semibold rounded bg-white text-slate-900 shadow-2xs transition cursor-pointer";
+      const inactiveBtnClass = "px-2.5 py-1 text-[11px] font-semibold rounded text-slate-700 hover:text-slate-950 transition cursor-pointer";
+
+      if (dom.tileTitleOnlyBtn) {
+        dom.tileTitleOnlyBtn.setAttribute("aria-pressed", String(isTitleOnly));
+        dom.tileTitleOnlyBtn.className = isTitleOnly ? activeBtnClass : inactiveBtnClass;
+      }
+
+      if (dom.tileCompactBtn) {
+        dom.tileCompactBtn.setAttribute("aria-pressed", String(isCompact));
+        dom.tileCompactBtn.className = isCompact ? activeBtnClass : inactiveBtnClass;
+      }
+
+      if (dom.tileFullBtn) {
+        dom.tileFullBtn.setAttribute("aria-pressed", String(isFull));
+        dom.tileFullBtn.className = isFull ? activeBtnClass : inactiveBtnClass;
+      }
+    }
+
+    /**
+     * Master Render Function
+     */
+    function renderAll() {
+      renderFilterSidebar();
+      renderActiveFiltersBar();
+      syncViewToggleButtons();
+      const courses = getFilteredAndSortedCourses();
+      renderCourses(courses);
+    }
+
+    /**
+     * Attach Global Event Listeners
+     */
+    function initEvents() {
+      if (dom.searchInput) {
+        dom.searchInput.addEventListener("input", (e) => {
+          state.searchQuery = e.target.value;
+          if (dom.clearSearchBtn) {
+            dom.clearSearchBtn.classList.toggle("hidden", !state.searchQuery.trim());
+          }
+          syncSearchUrlParam();
+          renderAll();
+        });
+      }
+
+      if (dom.clearSearchBtn) {
+        dom.clearSearchBtn.addEventListener("click", () => {
+          state.searchQuery = "";
+          if (dom.searchInput) {
+            dom.searchInput.value = "";
+            dom.searchInput.focus();
+          }
+          dom.clearSearchBtn.classList.add("hidden");
+          syncSearchUrlParam();
+          renderAll();
+        });
+      }
+
+      if (dom.sortSelect) {
+        dom.sortSelect.addEventListener("change", (e) => {
+          state.sortBy = e.target.value;
+          renderAll();
+        });
+      }
+
+      if (dom.tileViewBtn) {
+        dom.tileViewBtn.addEventListener("click", () => {
+          state.viewMode = "tile";
+          renderAll();
+        });
+      }
+
+      if (dom.listViewBtn) {
+        dom.listViewBtn.addEventListener("click", () => {
+          state.viewMode = "list";
+          renderAll();
+        });
+      }
+
+      if (dom.tileTitleOnlyBtn) {
+        dom.tileTitleOnlyBtn.addEventListener("click", () => {
+          state.tileDetailMode = "title_only";
+          renderAll();
+        });
+      }
+
+      if (dom.tileCompactBtn) {
+        dom.tileCompactBtn.addEventListener("click", () => {
+          state.tileDetailMode = "compact";
+          renderAll();
+        });
+      }
+
+      if (dom.tileFullBtn) {
+        dom.tileFullBtn.addEventListener("click", () => {
+          state.tileDetailMode = "full";
+          renderAll();
+        });
+      }
+
+      if (dom.sidebarClearBtn) {
+        dom.sidebarClearBtn.addEventListener("click", clearAllFiltersAndSearch);
+      }
+      if (dom.emptyResetBtn) {
+        dom.emptyResetBtn.addEventListener("click", clearAllFiltersAndSearch);
+      }
+
+      // Detail modal events
+      if (dom.closeDetailModalBtn) {
+        dom.closeDetailModalBtn.addEventListener("click", closeCourseDetailModal);
+      }
+      if (dom.courseDetailModal) {
+        dom.courseDetailModal.addEventListener("click", (e) => {
+          if (e.target === dom.courseDetailModal) closeCourseDetailModal();
+        });
+      }
+
+      // JSON modal events
+      if (dom.openJsonModalBtn) {
+        dom.openJsonModalBtn.addEventListener("click", openJsonModal);
+      }
+      if (dom.closeJsonModalBtn) {
+        dom.closeJsonModalBtn.addEventListener("click", closeJsonModal);
+      }
+      if (dom.closeJsonModalFooterBtn) {
+        dom.closeJsonModalFooterBtn.addEventListener("click", closeJsonModal);
+      }
+      if (dom.jsonDatasetModal) {
+        dom.jsonDatasetModal.addEventListener("click", (e) => {
+          if (e.target === dom.jsonDatasetModal) closeJsonModal();
+        });
+      }
+
+      if (dom.copyAllJsonBtn) {
+        dom.copyAllJsonBtn.addEventListener("click", () => {
+          const formatted = JSON.stringify(COURSES_DATA, null, 2);
+          copyToClipboard(formatted, "Copied full catalog JSON array");
+          if (dom.jsonCopyFeedback) {
+            dom.jsonCopyFeedback.textContent = "Copied full JSON dataset to clipboard.";
+          }
+        });
+      }
+
+      // Escape key closes modals
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeCourseDetailModal();
+          closeJsonModal();
+        }
+      });
+    }
+
+    // Initialize application
+    document.addEventListener("DOMContentLoaded", () => {
+      initEvents();
+      applyInitialSearchFromUrl();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
